@@ -1,12 +1,18 @@
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user, get_db
-from app.models.user import User
-from app.models.event import Event, EventVote
+from app.models.event import (
+    Event,
+    EventInvitation,
+    EventInvitationStatus,
+    EventVisibility,
+    EventVote,
+)
 from app.models.track import Track
+from app.models.user import User
 from app.schemas.event import (
     EventCreate,
     EventRead,
@@ -17,14 +23,46 @@ from app.schemas.event import (
 
 router = APIRouter(prefix="/events", tags=["track-vote"])
 
-# TODO: invitations, and the access rules (visibility, license, location + time window).
-
-
 async def get_event_or_404(db: AsyncSession, event_id: int) -> Event:
     event = await db.get(Event, event_id)
     if event is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Event not found")
     return event
+
+
+async def Is_invited(db: AsyncSession, event: Event, user_id: int) -> bool:
+    if event.host_id == user_id:
+        return True
+    invitation = await db.get(EventInvitation, (event.id, user_id))
+    if invitation is None:
+        return False
+    return invitation.status != EventInvitationStatus.declined
+
+
+async def Check_user_can_see_event(db: AsyncSession, event: Event, user_id: int) -> None:
+    if event.visibility == EventVisibility.public:
+        return
+    if not await Is_invited(db, event, user_id):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Event not found")
+
+
+async def Get_visible_event(db: AsyncSession, event_id: int, user_id: int) -> Event:
+    event = await get_event_or_404(db, event_id)
+    await Check_user_can_see_event(db, event, user_id)
+    return event
+
+
+def Visible_events_query(user_id: int):
+    invited_event_ids = select(EventInvitation.event_id).where(
+        EventInvitation.user_id == user_id,
+        EventInvitation.status != EventInvitationStatus.declined,
+    )
+    is_visible = or_(
+        Event.visibility == EventVisibility.public,
+        Event.host_id == user_id,
+        Event.id.in_(invited_event_ids),
+    )
+    return select(Event).where(is_visible).order_by(Event.id)
 
 
 @router.post("", response_model=EventRead, status_code=status.HTTP_201_CREATED)
@@ -41,14 +79,18 @@ async def create_event(
 
 
 @router.get("", response_model=list[EventRead])
-async def list_events(db: AsyncSession = Depends(get_db)) -> list[Event]:
-    result = await db.execute(select(Event).order_by(Event.id))
+async def list_events(
+    user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+) -> list[Event]:
+    result = await db.execute(Visible_events_query(user.id))
     return list(result.scalars().all())
 
 
 @router.get("/{event_id}", response_model=EventRead)
-async def read_event(event_id: int, db: AsyncSession = Depends(get_db)) -> Event:
-    return await get_event_or_404(db, event_id)
+async def read_event(
+    event_id: int, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+) -> Event:
+    return await Get_visible_event(db, event_id, user.id)
 
 
 @router.post(
@@ -98,8 +140,10 @@ async def vote(
 
 
 @router.get("/{event_id}/tracks", response_model=list[TrackScore])
-async def ranking(event_id: int, db: AsyncSession = Depends(get_db)) -> list[TrackScore]:
-    await get_event_or_404(db, event_id)
+async def ranking(
+    event_id: int, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+) -> list[TrackScore]:
+    await Get_visible_event(db, event_id, user.id)
 
     # The score is computed on read, so concurrent votes can never corrupt it.
     score = func.sum(EventVote.vote_value)
