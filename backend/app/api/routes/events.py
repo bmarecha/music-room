@@ -15,6 +15,8 @@ from app.models.track import Track
 from app.models.user import User
 from app.schemas.event import (
     EventCreate,
+    EventInvitationCreate,
+    EventInvitationRead,
     EventRead,
     EventVoteCreate,
     EventVoteRead,
@@ -52,6 +54,18 @@ async def Get_visible_event(db: AsyncSession, event_id: int, user_id: int) -> Ev
     return event
 
 
+async def Get_hosted_event(db: AsyncSession, event_id: int, user_id: int) -> Event:
+    event = await get_event_or_404(db, event_id)
+    if event.host_id != user_id:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only the host can do this")
+    return event
+
+
+async def Check_user_exists(db: AsyncSession, user_id: int) -> None:
+    if await db.get(User, user_id) is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "User not found")
+
+
 def Visible_events_query(user_id: int):
     invited_event_ids = select(EventInvitation.event_id).where(
         EventInvitation.user_id == user_id,
@@ -63,6 +77,21 @@ def Visible_events_query(user_id: int):
         Event.id.in_(invited_event_ids),
     )
     return select(Event).where(is_visible).order_by(Event.id)
+
+
+async def Save_invitation(db: AsyncSession, event_id: int, user_id: int) -> EventInvitation:
+    result = await db.execute(
+        insert(EventInvitation)
+        .values(event_id=event_id, user_id=user_id)
+        .on_conflict_do_update(
+            index_elements=["event_id", "user_id"],
+            set_={"status": EventInvitationStatus.pending},
+        )
+        .returning(EventInvitation)
+    )
+    invitation = result.scalar_one()
+    await db.commit()
+    return invitation
 
 
 @router.post("", response_model=EventRead, status_code=status.HTTP_201_CREATED)
@@ -91,6 +120,31 @@ async def read_event(
     event_id: int, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ) -> Event:
     return await Get_visible_event(db, event_id, user.id)
+
+
+@router.get("/{event_id}/invitations", response_model=list[EventInvitationRead])
+async def List_event_invitations(
+    event_id: int, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
+) -> list[EventInvitation]:
+    await Get_visible_event(db, event_id, user.id)
+    result = await db.execute(select(EventInvitation).where(EventInvitation.event_id == event_id))
+    return list(result.scalars().all())
+
+
+@router.post(
+    "/{event_id}/invitations",
+    response_model=EventInvitationRead,
+    status_code=status.HTTP_201_CREATED,
+)
+async def Invite_user_to_event(
+    event_id: int,
+    data: EventInvitationCreate,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> EventInvitation:
+    await Get_hosted_event(db, event_id, user.id)
+    await Check_user_exists(db, data.user_id)
+    return await Save_invitation(db, event_id, data.user_id)
 
 
 @router.post(
