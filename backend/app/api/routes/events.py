@@ -8,6 +8,7 @@ from app.models.event import (
     Event,
     EventInvitation,
     EventInvitationStatus,
+    EventLicenseRestriction,
     EventVisibility,
     EventVote,
 )
@@ -46,6 +47,19 @@ async def Check_user_can_see_event(db: AsyncSession, event: Event, user_id: int)
         return
     if not await Is_invited(db, event, user_id):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Event not found")
+
+
+async def Check_user_is_invited(db: AsyncSession, event: Event, user_id: int) -> None:
+    if not await Is_invited(db, event, user_id):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only invited users can vote")
+
+
+async def Check_user_can_vote(
+    db: AsyncSession, event: Event, user_id: int, data: EventVoteCreate
+) -> None:
+    await Check_user_can_see_event(db, event, user_id)
+    if event.license_restriction == EventLicenseRestriction.invited_only:
+        await Check_user_is_invited(db, event, user_id)
 
 
 async def Get_visible_event(db: AsyncSession, event_id: int, user_id: int) -> Event:
@@ -158,7 +172,8 @@ async def vote(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> EventVote:
-    await get_event_or_404(db, event_id)
+    event = await get_event_or_404(db, event_id)
+    await Check_user_can_vote(db, event, user.id, data)
 
     if data.track is not None:
         if data.track.id != data.track_id:
