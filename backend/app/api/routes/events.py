@@ -1,3 +1,6 @@
+import math
+from datetime import UTC, datetime
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func, or_, select
 from sqlalchemy.dialects.postgresql import insert
@@ -26,11 +29,57 @@ from app.schemas.event import (
 
 router = APIRouter(prefix="/events", tags=["track-vote"])
 
+EARTH_RADIUS_METERS = 6_371_000
+
+
 async def get_event_or_404(db: AsyncSession, event_id: int) -> Event:
     event = await db.get(Event, event_id)
     if event is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Event not found")
     return event
+
+
+def As_utc(moment: datetime) -> datetime:
+    if moment.tzinfo is None:
+        return moment.replace(tzinfo=UTC)
+    return moment
+
+
+def Is_inside_time_window(event: Event) -> bool:
+    now = datetime.now(UTC)
+    if now < As_utc(event.start_time):
+        return False
+    return now <= As_utc(event.end_time)
+
+
+def Distance_in_meters(event: Event, latitude: float, longitude: float) -> float:
+    event_latitude = math.radians(float(event.latitude))
+    user_latitude = math.radians(latitude)
+    delta_latitude = user_latitude - event_latitude
+    delta_longitude = math.radians(longitude - float(event.longitude))
+    a = math.sin(delta_latitude / 2) ** 2
+    a += math.cos(event_latitude) * math.cos(user_latitude) * math.sin(delta_longitude / 2) ** 2
+    return 2 * EARTH_RADIUS_METERS * math.asin(math.sqrt(a))
+
+
+def Is_inside_area(event: Event, latitude: float | None, longitude: float | None) -> bool:
+    if latitude is None or longitude is None:
+        return False
+    return Distance_in_meters(event, latitude, longitude) <= event.geo_radius_meters
+
+
+def Check_location_rules_are_complete(data: EventCreate) -> None:
+    if data.license_restriction != EventLicenseRestriction.location_time_restricted:
+        return
+    rules = [data.latitude, data.longitude, data.geo_radius_meters, data.start_time, data.end_time]
+    if None in rules:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "Place, radius and time window are required"
+        )
+    if data.start_time >= data.end_time:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "The event must end after it starts"
+        )
 
 
 async def Is_invited(db: AsyncSession, event: Event, user_id: int) -> bool:
@@ -54,12 +103,21 @@ async def Check_user_is_invited(db: AsyncSession, event: Event, user_id: int) ->
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Only invited users can vote")
 
 
+def Check_user_is_in_place_and_time(event: Event, data: EventVoteCreate) -> None:
+    if not Is_inside_time_window(event):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Voting is closed at this time")
+    if not Is_inside_area(event, data.latitude, data.longitude):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "You must be at the event place to vote")
+
+
 async def Check_user_can_vote(
     db: AsyncSession, event: Event, user_id: int, data: EventVoteCreate
 ) -> None:
     await Check_user_can_see_event(db, event, user_id)
     if event.license_restriction == EventLicenseRestriction.invited_only:
         await Check_user_is_invited(db, event, user_id)
+    if event.license_restriction == EventLicenseRestriction.location_time_restricted:
+        Check_user_is_in_place_and_time(event, data)
 
 
 async def Get_visible_event(db: AsyncSession, event_id: int, user_id: int) -> Event:
@@ -114,6 +172,7 @@ async def create_event(
     user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> Event:
+    Check_location_rules_are_complete(data)
     event = Event(host_id=user.id, **data.model_dump())
     db.add(event)
     await db.commit()

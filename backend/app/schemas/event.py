@@ -67,6 +67,8 @@ class EventVoteCreate(BaseModel):
     vote_value: int = Field(default=1, ge=-1, le=1)
     # Metadata of the track, required the first time a track is voted on
     track: TrackCreate | None = None
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
 
 
 class EventVoteRead(BaseModel):
