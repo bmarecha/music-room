@@ -2,6 +2,8 @@ from datetime import UTC, datetime, timedelta
 
 from httpx import AsyncClient
 
+from app.api.routes.tracks import Keep_playable_tracks
+
 API = "/api/v1"
 TRACK = {"id": "3135556", "title": "Harder", "artist": "Daft Punk", "duration_ms": 224000}
 PLACE = {"latitude": 48.8966, "longitude": 2.3185, "geo_radius_meters": 200}
@@ -108,3 +110,13 @@ async def Test_location_license_checks_time(client: AsyncClient):
 
     response = await Vote(client, event_id, host, latitude=48.8966, longitude=2.3185)
     assert response.status_code == 403
+
+
+def Test_search_keeps_only_playable_tracks():
+    item = {"id": 1, "title": "One", "artist": {"name": "A"}, "album": {"title": "B"}}
+    items = [{**item, "duration": 200}, {**item, "id": 2, "duration": 0}]
+
+    tracks = Keep_playable_tracks(items)
+
+    assert [track.id for track in tracks] == ["1"]
+    assert tracks[0].duration_ms == 200000
