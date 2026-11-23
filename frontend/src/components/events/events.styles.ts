@@ -1,0 +1,47 @@
+import { StyleSheet } from 'react-native';
+
+export const eventStyles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: '#f7f7f9' },
+  container: { padding: 16, paddingBottom: 32 },
+  card: {
+    backgroundColor: '#fff',
+    padding: 16,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#eee',
+    gap: 10,
+    marginBottom: 12,
+  },
+  title: { fontSize: 15, fontWeight: '700', color: '#111' },
+  text: { fontSize: 14, color: '#333' },
+  muted: { fontSize: 12, color: '#777' },
+  error: { color: '#ff4d4f', fontSize: 13 },
+  input: {
+    borderWidth: 1,
+    borderColor: '#ddd',
+    borderRadius: 8,
+    padding: 10,
+    fontSize: 15,
+    color: '#111',
+    backgroundColor: '#fafafa',
+  },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  grow: { flex: 1 },
+  button: {
+    backgroundColor: '#6C47FF',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  buttonText: { color: '#fff', fontWeight: '600', fontSize: 13 },
+  choice: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#ddd',
+  },
+  choiceSelected: { borderColor: '#6C47FF', backgroundColor: '#f2f0ff' },
+  disabled: { opacity: 0.5 },
+});

@@ -1,0 +1,47 @@
+import { apiFetch } from '@/api/client';
+
+export type EventLicense = 'everyone' | 'invited_only' | 'location_time_restricted';
+
+export type MusicEvent = {
+  id: number;
+  host_id: number;
+  title: string;
+  visibility: 'public' | 'private';
+  license_restriction: EventLicense;
+  latitude: number | null;
+  longitude: number | null;
+  geo_radius_meters: number | null;
+  start_time: string | null;
+  end_time: string | null;
+};
+
+export type EventCreate = Partial<Omit<MusicEvent, 'id' | 'host_id'>> & { title: string };
+
+export type Track = {
+  id: string;
+  title: string;
+  artist: string;
+  album: string | null;
+  duration_ms: number;
+};
+
+export type TrackScore = { track: Track; score: number };
+
+export function Get_events(): Promise<MusicEvent[]> {
+  return apiFetch<MusicEvent[]>('/events');
+}
+
+export function Get_event(eventId: number): Promise<MusicEvent> {
+  return apiFetch<MusicEvent>(`/events/${eventId}`);
+}
+
+export function Create_event(data: EventCreate): Promise<MusicEvent> {
+  return apiFetch<MusicEvent>('/events', { method: 'POST', body: JSON.stringify(data) });
+}
+
+export function Error_message(error: unknown): string {
+  if (error instanceof Error) {
+    return error.message;
+  }
+  return 'Une erreur est survenue.';
+}
