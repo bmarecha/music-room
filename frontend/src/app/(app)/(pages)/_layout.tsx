@@ -27,6 +27,7 @@ export default function PagesLayout() {
     >
       <Stack.Screen name="profile" options={{ title: 'Mon Profil' }} />
       <Stack.Screen name="events" options={{ title: 'Événements' }} />
+      <Stack.Screen name="event" options={{ title: 'Événement' }} />
       <Stack.Screen name="playlists" options={{ title: 'Playlists' }} />
     </Stack>
   );

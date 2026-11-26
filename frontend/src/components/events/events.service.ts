@@ -39,6 +39,15 @@ export function Create_event(data: EventCreate): Promise<MusicEvent> {
   return apiFetch<MusicEvent>('/events', { method: 'POST', body: JSON.stringify(data) });
 }
 
+export function Get_ranking(eventId: number): Promise<TrackScore[]> {
+  return apiFetch<TrackScore[]>(`/events/${eventId}/tracks`);
+}
+
+export function Vote_for_track(event: MusicEvent, track: Track, value: number) {
+  const body = JSON.stringify({ track_id: track.id, track, vote_value: value });
+  return apiFetch(`/events/${event.id}/votes`, { method: 'POST', body });
+}
+
 export function Error_message(error: unknown): string {
   if (error instanceof Error) {
     return error.message;
