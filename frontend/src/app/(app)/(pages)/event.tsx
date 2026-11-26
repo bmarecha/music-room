@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { SafeAreaView, ScrollView, Text } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 
+import { Suggest_track_form } from '@/components/events/Suggest_track_form';
 import { Track_ranking } from '@/components/events/Track_ranking';
 import {
   Error_message,
@@ -47,6 +48,7 @@ export default function Event_screen() {
       <ScrollView contentContainerStyle={eventStyles.container}>
         {error && <Text style={eventStyles.error}>{error}</Text>}
         <Track_ranking event={event} ranking={ranking} onSuccess={Load_event} />
+        <Suggest_track_form event={event} onSuccess={Load_event} />
       </ScrollView>
     </SafeAreaView>
   );

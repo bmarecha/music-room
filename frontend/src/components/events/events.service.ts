@@ -43,6 +43,10 @@ export function Get_ranking(eventId: number): Promise<TrackScore[]> {
   return apiFetch<TrackScore[]>(`/events/${eventId}/tracks`);
 }
 
+export function Search_tracks(query: string): Promise<Track[]> {
+  return apiFetch<Track[]>(`/tracks/search?q=${encodeURIComponent(query)}`);
+}
+
 export function Vote_for_track(event: MusicEvent, track: Track, value: number) {
   const body = JSON.stringify({ track_id: track.id, track, vote_value: value });
   return apiFetch(`/events/${event.id}/votes`, { method: 'POST', body });
