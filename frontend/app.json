@@ -3,7 +3,13 @@
     "name": "Music Room",
     "slug": "music-room",
     "scheme": "musicroom",
-    "plugins": ["expo-router"],
+    "plugins": [
+      "expo-router",
+      [
+        "expo-location",
+        { "locationWhenInUsePermission": "Music Room vérifie que vous êtes sur le lieu de l'événement pour voter." }
+      ]
+    ],
     "experiments": {
       "typedRoutes": true
     },

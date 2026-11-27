@@ -1,3 +1,5 @@
+import * as Location from 'expo-location';
+
 import { apiFetch } from '@/api/client';
 
 export type EventLicense = 'everyone' | 'invited_only' | 'location_time_restricted';
@@ -26,6 +28,8 @@ export type Track = {
 };
 
 export type TrackScore = { track: Track; score: number };
+
+export type Position = { latitude: number; longitude: number };
 
 export type EventInvitation = { event_id: number; user_id: number; status: string };
 
@@ -58,8 +62,25 @@ export function Search_tracks(query: string): Promise<Track[]> {
   return apiFetch<Track[]>(`/tracks/search?q=${encodeURIComponent(query)}`);
 }
 
-export function Vote_for_track(event: MusicEvent, track: Track, value: number) {
-  const body = JSON.stringify({ track_id: track.id, track, vote_value: value });
+export async function Get_current_position(): Promise<Position> {
+  const permission = await Location.requestForegroundPermissionsAsync();
+  if (!permission.granted) {
+    throw new Error('Autorisez la localisation pour continuer.');
+  }
+  const location = await Location.getCurrentPositionAsync();
+  return { latitude: location.coords.latitude, longitude: location.coords.longitude };
+}
+
+async function Get_position_if_required(event: MusicEvent): Promise<Partial<Position>> {
+  if (event.license_restriction !== 'location_time_restricted') {
+    return {};
+  }
+  return Get_current_position();
+}
+
+export async function Vote_for_track(event: MusicEvent, track: Track, value: number) {
+  const position = await Get_position_if_required(event);
+  const body = JSON.stringify({ track_id: track.id, track, vote_value: value, ...position });
   return apiFetch(`/events/${event.id}/votes`, { method: 'POST', body });
 }
 
