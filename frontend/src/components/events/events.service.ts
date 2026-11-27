@@ -27,6 +27,8 @@ export type Track = {
 
 export type TrackScore = { track: Track; score: number };
 
+export type EventInvitation = { event_id: number; user_id: number; status: string };
+
 export function Get_events(): Promise<MusicEvent[]> {
   return apiFetch<MusicEvent[]>('/events');
 }
@@ -41,6 +43,15 @@ export function Create_event(data: EventCreate): Promise<MusicEvent> {
 
 export function Get_ranking(eventId: number): Promise<TrackScore[]> {
   return apiFetch<TrackScore[]>(`/events/${eventId}/tracks`);
+}
+
+export function Get_invitations(eventId: number): Promise<EventInvitation[]> {
+  return apiFetch<EventInvitation[]>(`/events/${eventId}/invitations`);
+}
+
+export function Invite_user(eventId: number, userId: number): Promise<EventInvitation> {
+  const body = JSON.stringify({ user_id: userId });
+  return apiFetch<EventInvitation>(`/events/${eventId}/invitations`, { method: 'POST', body });
 }
 
 export function Search_tracks(query: string): Promise<Track[]> {
