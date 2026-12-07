@@ -1,6 +1,6 @@
 COMPOSE ?= docker compose
 
-.PHONY: help env env-refresh build up down restart re logs ps test migrate migration psql clean lint format
+.PHONY: help env env-refresh build up down restart re logs ps test migrate migration seed seed-reset psql clean lint format
 
 help:
 	@echo "make env        - create .env from .env.example"
@@ -14,6 +14,8 @@ help:
 	@echo "make test       - run the backend tests"
 	@echo "make migrate    - apply database migrations"
 	@echo "make migration m=\"message\" - generate a new migration"
+	@echo "make seed       - seed the database with dev test data"
+	@echo "make seed-reset - truncate and re-seed the database"
 	@echo "make psql       - open a psql shell"
 	@echo "make lint       - lint backend (ruff) and frontend (eslint)"
 	@echo "make format     - format backend (ruff) and frontend (prettier)"
@@ -63,6 +65,12 @@ migrate:
 
 migration:
 	$(COMPOSE) run --rm backend alembic revision --autogenerate -m "$(m)"
+
+seed:
+	$(COMPOSE) run --rm backend python -m app.db.seed
+
+seed-reset:
+	$(COMPOSE) run --rm backend python -m app.db.seed --reset
 
 psql:
 	$(COMPOSE) exec db sh -c 'psql -U $$POSTGRES_USER -d $$POSTGRES_DB'
