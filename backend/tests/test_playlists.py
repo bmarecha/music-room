@@ -2,11 +2,13 @@ import asyncio
 
 from httpx import AsyncClient
 
+from app.core.security import create_access_token
+
 API = "/api/v1"
 
 
 def h(user_id: int) -> dict:
-    return {"X-User-Id": str(user_id)}
+    return {"Authorization": f"Bearer {create_access_token(user_id)}"}
 
 
 async def create_playlist(client: AsyncClient, user_id: int, **fields) -> int:
@@ -124,3 +126,28 @@ async def test_invited_only_edit_license(client, user_ids, new_track):
     )
     assert response.status_code == 204
     assert (await add_track(client, playlist_id, editor, new_track())).status_code == 403
+
+
+async def test_playlist_tracks_include_their_metadata(client, user_ids, new_track):
+    owner = user_ids[0]
+    playlist_id = await create_playlist(client, owner)
+    track = new_track()
+
+    added = await add_track(client, playlist_id, owner, track)
+    listed = await client.get(f"{API}/playlists/{playlist_id}/tracks", headers=h(owner))
+
+    assert added.json()["track"]["title"] == track["title"]
+    assert listed.json()[0]["track"]["artist"] == track["artist"]
+
+
+async def test_stream_url_of_a_track(client, user_ids, monkeypatch):
+    async def fake_fetch(path: str, params: dict) -> str:
+        return f"https://audio.test{path}"
+
+    monkeypatch.setattr("app.api.routes.tracks.Fetch_audius_data", fake_fetch)
+
+    response = await client.get(f"{API}/tracks/abc12/stream", headers=h(user_ids[0]))
+    assert response.json() == {"url": "https://audio.test/tracks/abc12/stream"}
+
+    assert (await client.get(f"{API}/tracks/abc12/stream")).status_code in (401, 403)
+

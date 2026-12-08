@@ -113,10 +113,15 @@ async def Test_location_license_checks_time(client: AsyncClient):
 
 
 def Test_search_keeps_only_playable_tracks():
-    item = {"id": 1, "title": "One", "artist": {"name": "A"}, "album": {"title": "B"}}
-    items = [{**item, "duration": 200}, {**item, "id": 2, "duration": 0}]
+    item = {"title": "One", "user": {"name": "A"}, "duration": 200, "is_streamable": True}
+    items = [
+        {**item, "id": "ok"},
+        {**item, "id": "empty", "duration": 0},
+        {**item, "id": "gated", "is_stream_gated": True},
+        {**item, "id": "deleted", "is_delete": True},
+    ]
 
     tracks = Keep_playable_tracks(items)
 
-    assert [track.id for track in tracks] == ["1"]
+    assert [track.id for track in tracks] == ["ok"]
     assert tracks[0].duration_ms == 200000

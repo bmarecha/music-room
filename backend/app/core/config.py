@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     email_token_expire_hours: int = 24
     reset_token_expire_minutes: int = 60
     google_client_id: str = ""
+    audius_api_key: str = ""
     cors_origins: list[str] = ["*"]
 
     @property

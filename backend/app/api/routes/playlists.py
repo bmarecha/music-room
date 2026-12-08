@@ -94,10 +94,10 @@ async def get_owned_playlist(db: AsyncSession, playlist_id: int, user_id: int) -
 @router.post("", response_model=PlaylistRead, status_code=status.HTTP_201_CREATED)
 async def create_playlist(
     data: PlaylistCreate,
-    user_id: int = Depends(get_current_user),
+    user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> Playlist:
-    playlist = Playlist(creator_id=user_id, **data.model_dump())
+    playlist = Playlist(creator_id=user.id, **data.model_dump())
     db.add(playlist)
     await db.commit()
     await db.refresh(playlist)
@@ -106,18 +106,18 @@ async def create_playlist(
 
 @router.get("", response_model=list[PlaylistRead])
 async def list_playlists(
-    user_id: int = Depends(get_current_user),
+    user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> list[Playlist]:
     collaborating = select(PlaylistCollaborator.playlist_id).where(
-        PlaylistCollaborator.user_id == user_id
+        PlaylistCollaborator.user_id == user.id
     )
     result = await db.execute(
         select(Playlist)
         .where(
             or_(
                 Playlist.visibility == PlaylistVisibility.public,
-                Playlist.creator_id == user_id,
+                Playlist.creator_id == user.id,
                 Playlist.id.in_(collaborating),
             )
         )

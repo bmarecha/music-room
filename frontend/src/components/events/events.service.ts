@@ -1,6 +1,9 @@
 import * as Location from 'expo-location';
 
 import { apiFetch } from '@/api/client';
+import type { Track } from '@/api/tracks';
+
+export { Search_tracks, type Track } from '@/api/tracks';
 
 export type EventLicense = 'everyone' | 'invited_only' | 'location_time_restricted';
 
@@ -18,14 +21,6 @@ export type MusicEvent = {
 };
 
 export type EventCreate = Partial<Omit<MusicEvent, 'id' | 'host_id'>> & { title: string };
-
-export type Track = {
-  id: string;
-  title: string;
-  artist: string;
-  album: string | null;
-  duration_ms: number;
-};
 
 export type TrackScore = { track: Track; score: number };
 
@@ -56,10 +51,6 @@ export function Get_invitations(eventId: number): Promise<EventInvitation[]> {
 export function Invite_user(eventId: number, userId: number): Promise<EventInvitation> {
   const body = JSON.stringify({ user_id: userId });
   return apiFetch<EventInvitation>(`/events/${eventId}/invitations`, { method: 'POST', body });
-}
-
-export function Search_tracks(query: string): Promise<Track[]> {
-  return apiFetch<Track[]>(`/tracks/search?q=${encodeURIComponent(query)}`);
 }
 
 export async function Get_current_position(): Promise<Position> {

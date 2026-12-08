@@ -6,6 +6,7 @@
     "@expo/metro-runtime": "~58.0.15",
     "@react-native-community/datetimepicker": "^9.2.2",
     "expo": "~58.0.19",
+    "expo-audio": "~58.0.12",
     "expo-auth-session": "~7.0.10",
     "expo-constants": "~58.0.13",
     "expo-crypto": "~15.0.7",

@@ -3,9 +3,10 @@ from datetime import datetime
 
 from sqlalchemy import DateTime, ForeignKey, String, func, text
 from sqlalchemy import Enum as SAEnum
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
+from app.models.track import Track
 
 
 class PlaylistVisibility(str, enum.Enum):
@@ -85,3 +86,5 @@ class PlaylistTrack(Base):
     added_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+
+    track: Mapped[Track] = relationship(lazy="joined")
