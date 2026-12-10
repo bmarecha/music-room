@@ -1,11 +1,17 @@
 import logging
+
 import jwt
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user
-from app.core.oauth import verify_google_id_token
+from app.core.email import (
+    EmailDeliveryError,
+    send_password_reset_email,
+    send_verification_email,
+)
+from app.core.oauth import verify_google_oauth
 from app.core.security import (
     create_access_token,
     create_action_token,
@@ -56,13 +62,12 @@ async def register(
     await db.commit()
     await db.refresh(user)
 
-    # Generate verification token and log mock link
+    # Send verification email (never fail registration if SMTP hiccups; user can resend)
     verify_token = create_action_token(user.email, action="verify_email")
-    logger.info(
-        "MOCK EMAIL DISPATCH: verify email for %s -> token: %s",
-        user.email,
-        verify_token,
-    )
+    try:
+        await send_verification_email(user.email, verify_token)
+    except EmailDeliveryError:
+        logger.warning("Initial verification email failed for %s; user can resend.", user.email)
 
     access_token = create_access_token(user.id)
     return TokenResponse(
@@ -151,11 +156,13 @@ async def resend_verification(
 
     if user is not None and not user.is_email_validated:
         verify_token = create_action_token(user.email, action="verify_email")
-        logger.info(
-            "MOCK EMAIL DISPATCH: resent verification for %s -> token: %s",
-            user.email,
-            verify_token,
-        )
+        try:
+            await send_verification_email(user.email, verify_token)
+        except EmailDeliveryError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail="Failed to send verification email",
+            ) from exc
 
     return MessageResponse(
         message="If the account exists and is unverified, a new verification link has been sent."
@@ -171,13 +178,15 @@ async def forgot_password(
     result = await db.execute(select(User).where(User.email == payload.email))
     user = result.scalar_one_or_none()
 
-    if user is not None:
+    if user is not None and user.email is not None:
         reset_token = create_action_token(user.email, action="reset_password")
-        logger.info(
-            "MOCK EMAIL DISPATCH: password reset for %s -> token: %s",
-            user.email,
-            reset_token,
-        )
+        try:
+            await send_password_reset_email(user.email, reset_token)
+        except EmailDeliveryError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail="Failed to send password reset email",
+            ) from exc
 
     return MessageResponse(
         message="If an account exists with this email, a password reset link has been sent."
@@ -222,8 +231,8 @@ async def google_oauth(
     payload: GoogleOAuthRequest,
     db: AsyncSession = Depends(get_db),
 ) -> TokenResponse:
-    """Authenticate or register via Google ID token."""
-    google_data = await verify_google_id_token(payload.id_token)
+    """Authenticate or register via Google OAuth ID token or authorization code."""
+    google_data = await verify_google_oauth(payload)
     google_id = google_data["sub"]
     email = google_data.get("email")
     public_name = google_data.get("name", "Music Lover")
@@ -271,7 +280,7 @@ async def link_google(
     db: AsyncSession = Depends(get_db),
 ) -> User:
     """Link Google account to the currently authenticated user."""
-    google_data = await verify_google_id_token(payload.id_token)
+    google_data = await verify_google_oauth(payload)
     google_id = google_data["sub"]
 
     # Check if another account is already linked with this Google ID

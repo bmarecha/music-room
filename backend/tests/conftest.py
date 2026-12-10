@@ -28,6 +28,16 @@ async def _create_test_database() -> None:
     await engine.dispose()
 
 
+@pytest.fixture(autouse=True)
+def isolate_auth_settings(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep tests isolated from real SMTP and Google OAuth credentials in .env."""
+    monkeypatch.setattr(settings, "email_enabled", False)
+    monkeypatch.setattr(settings, "allow_mock_oauth", True)
+    monkeypatch.setattr(settings, "oauth_web_id", "")
+    monkeypatch.setattr(settings, "oauth_web_secret", "")
+    monkeypatch.setattr(settings, "google_client_id", "")
+
+
 @pytest.fixture
 async def session_maker() -> AsyncIterator[async_sessionmaker[AsyncSession]]:
     await _create_test_database()

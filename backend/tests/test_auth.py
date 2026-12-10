@@ -1,6 +1,10 @@
+from unittest.mock import AsyncMock, MagicMock
+
 import pytest
 from httpx import AsyncClient
 
+from app.core.config import settings
+from app.core.email import send_password_reset_email, send_verification_email
 from app.core.security import (
     create_action_token,
     hash_password,
@@ -246,3 +250,70 @@ async def test_profile_update_and_privacy_boundaries(client: AsyncClient):
     assert visible_profile.json()["bio"] is None
     assert visible_profile.json()["birthdate"] is None
     assert len(visible_profile.json()["music_preferences"]) == 2
+
+
+@pytest.mark.asyncio
+async def test_google_oauth_code_exchange_flow(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setattr(settings, "oauth_web_id", "web-client-id.apps.googleusercontent.com")
+    monkeypatch.setattr(settings, "oauth_web_secret", "web-client-secret")
+
+    token_exchange_res = MagicMock()
+    token_exchange_res.status_code = 200
+    token_exchange_res.json.return_value = {"id_token": "real-google-id-token"}
+
+    token_info_res = MagicMock()
+    token_info_res.status_code = 200
+    token_info_res.json.return_value = {
+        "sub": "google_web_sub_123",
+        "email": "webuser@gmail.com",
+        "name": "Web User",
+        "aud": "web-client-id.apps.googleusercontent.com",
+        "email_verified": "true",
+    }
+
+    mock_http_client = AsyncMock()
+    mock_http_client.__aenter__.return_value = mock_http_client
+    mock_http_client.post.return_value = token_exchange_res
+    mock_http_client.get.return_value = token_info_res
+    monkeypatch.setattr("app.core.oauth.httpx.AsyncClient", lambda **kwargs: mock_http_client)
+
+    response = await client.post(
+        "/api/v1/auth/oauth/google",
+        json={
+            "code": "auth-code-xyz",
+            "redirect_uri": "http://localhost:8081",
+            "code_verifier": "verifier-abc",
+        },
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["user"]["email"] == "webuser@gmail.com"
+    assert data["user"]["google_id"] == "google_web_sub_123"
+    assert data["is_email_validated"] is True
+
+
+@pytest.mark.asyncio
+async def test_smtp_email_helpers_send_when_configured(monkeypatch: pytest.MonkeyPatch):
+    sent_messages = []
+
+    monkeypatch.setattr(settings, "email_enabled", True)
+    monkeypatch.setattr(settings, "email_host", "smtp.example.com")
+    monkeypatch.setattr(settings, "email_port", 587)
+    monkeypatch.setattr(settings, "email_secure", False)
+    monkeypatch.setattr(settings, "email_user", "sender@example.com")
+    monkeypatch.setattr(settings, "email_pass", "secret-pass")
+    monkeypatch.setattr(settings, "email_from", "Music Room <sender@example.com>")
+    monkeypatch.setattr(settings, "frontend_url", "http://localhost:8081")
+    monkeypatch.setattr("app.core.email._send_smtp_sync", sent_messages.append)
+
+    assert await send_verification_email("alice@example.com", "verify-tok-123") is True
+    assert await send_password_reset_email("alice@example.com", "reset-tok-456") is True
+    assert len(sent_messages) == 2
+    assert "http://localhost:8081/verify-email?token=verify-tok-123" in sent_messages[0].get_body(
+        preferencelist=("plain",)
+    ).get_content()
+    assert "http://localhost:8081/reset-password?token=reset-tok-456" in sent_messages[1].get_body(
+        preferencelist=("plain",)
+    ).get_content()
