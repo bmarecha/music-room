@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
-import { usePlayer } from '@/context/PlayerContext';
+import { Playlist_key, usePlayer } from '@/context/PlayerContext';
 
 import { Add_track_form } from './Add_track_form';
 import {
@@ -22,7 +22,7 @@ interface PlaylistDetailProps {
 }
 
 export function Playlist_detail({ playlist, isOwner, onSuccess }: PlaylistDetailProps) {
-  const { current, queueId, Play, Update_queue } = usePlayer();
+  const { current, sourceKey, Play_playlist, Update_playlist_queue } = usePlayer();
   const [items, setItems] = useState<PlaylistTrack[]>([]);
   const [title, setTitle] = useState(playlist.title);
   const [error, setError] = useState<string | null>(null);
@@ -31,7 +31,7 @@ export function Playlist_detail({ playlist, isOwner, onSuccess }: PlaylistDetail
     try {
       const loaded = await Get_playlist_tracks(playlist.id);
       setItems(loaded);
-      Update_queue(
+      Update_playlist_queue(
         playlist.id,
         loaded.map((item) => item.track),
       );
@@ -39,7 +39,7 @@ export function Playlist_detail({ playlist, isOwner, onSuccess }: PlaylistDetail
       console.error('[Playlist_detail] load failed:', err);
       setError(Error_message(err));
     }
-  }, [playlist.id, Update_queue]);
+  }, [playlist.id, Update_playlist_queue]);
 
   useEffect(() => {
     Load_tracks();
@@ -106,12 +106,13 @@ export function Playlist_detail({ playlist, isOwner, onSuccess }: PlaylistDetail
         <Text style={styles.title}>Titres</Text>
         {items.length === 0 && <Text style={styles.muted}>Aucun titre</Text>}
         {items.map((item, index) => {
-          const isCurrent = queueId === playlist.id && current?.id === item.track_id;
+          const isCurrent =
+            sourceKey === Playlist_key(playlist.id) && current?.id === item.track_id;
           return (
             <View key={item.track_id} style={styles.row}>
               <Pressable
                 style={[styles.row, styles.grow]}
-                onPress={() => Play(playlist.id, tracks, index)}
+                onPress={() => Play_playlist(playlist.id, tracks, index)}
               >
                 <Text style={[styles.muted, isCurrent && styles.playing]}>
                   {isCurrent ? '▶' : index + 1}

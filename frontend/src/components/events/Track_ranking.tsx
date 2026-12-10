@@ -10,6 +10,26 @@ import {
 } from './events.service';
 import { eventStyles } from './events.styles';
 
+interface VoteButtonProps {
+  item: TrackScore;
+  value: number;
+  label: string;
+  onVote: (track: Track, value: number) => void;
+}
+
+// Pressing the vote you already gave cancels it.
+function Vote_button({ item, value, label, onVote }: VoteButtonProps) {
+  const isMine = item.my_vote === value;
+  return (
+    <Pressable
+      style={[eventStyles.choice, isMine && eventStyles.choiceSelected]}
+      onPress={() => onVote(item.track, isMine ? 0 : value)}
+    >
+      <Text style={eventStyles.text}>{label}</Text>
+    </Pressable>
+  );
+}
+
 interface TrackRankingProps {
   event: MusicEvent;
   ranking: TrackScore[];
@@ -42,13 +62,9 @@ export function Track_ranking({ event, ranking, onSuccess }: TrackRankingProps) 
             <Text style={eventStyles.text}>{item.track.title}</Text>
             <Text style={eventStyles.muted}>{item.track.artist}</Text>
           </View>
-          <Pressable style={eventStyles.choice} onPress={() => Vote(item.track, -1)}>
-            <Text>−</Text>
-          </Pressable>
+          <Vote_button item={item} value={-1} label="−" onVote={Vote} />
           <Text style={eventStyles.title}>{item.score}</Text>
-          <Pressable style={eventStyles.choice} onPress={() => Vote(item.track, 1)}>
-            <Text>+</Text>
-          </Pressable>
+          <Vote_button item={item} value={1} label="+" onVote={Vote} />
         </View>
       ))}
     </View>

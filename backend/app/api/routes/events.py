@@ -2,7 +2,7 @@ import math
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import func, or_, select
+from sqlalchemy import case, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -12,6 +12,7 @@ from app.models.event import (
     EventInvitation,
     EventInvitationStatus,
     EventLicenseRestriction,
+    EventPlayedTrack,
     EventVisibility,
     EventVote,
 )
@@ -21,6 +22,7 @@ from app.schemas.event import (
     EventCreate,
     EventInvitationCreate,
     EventInvitationRead,
+    EventNextRequest,
     EventRead,
     EventVoteCreate,
     EventVoteRead,
@@ -133,6 +135,29 @@ async def Get_hosted_event(db: AsyncSession, event_id: int, user_id: int) -> Eve
     return event
 
 
+async def Check_track_is_still_queued(db: AsyncSession, event: Event, track_id: str) -> None:
+    played = await db.get(EventPlayedTrack, (event.id, track_id))
+    if played is not None or event.current_track_id == track_id:
+        raise HTTPException(status.HTTP_409_CONFLICT, "This track has already been played")
+
+
+def Queue_query(event: Event, user_id: int):
+    """Tracks waiting to be played, most voted first, then the earliest suggested."""
+    played_ids = select(EventPlayedTrack.track_id).where(EventPlayedTrack.event_id == event.id)
+    score = func.sum(EventVote.vote_value)
+    my_vote = func.sum(case((EventVote.user_id == user_id, EventVote.vote_value), else_=0))
+    query = (
+        select(Track, score, my_vote)
+        .join(EventVote, EventVote.track_id == Track.id)
+        .where(EventVote.event_id == event.id, Track.id.not_in(played_ids))
+        .group_by(Track.id)
+        .order_by(score.desc(), func.min(EventVote.voted_at), Track.id)
+    )
+    if event.current_track_id is not None:
+        query = query.where(Track.id != event.current_track_id)
+    return query
+
+
 async def Check_user_exists(db: AsyncSession, user_id: int) -> None:
     if await db.get(User, user_id) is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "User not found")
@@ -233,6 +258,7 @@ async def vote(
 ) -> EventVote:
     event = await get_event_or_404(db, event_id)
     await Check_user_can_vote(db, event, user.id, data)
+    await Check_track_is_still_queued(db, event, data.track_id)
 
     if data.track is not None:
         if data.track.id != data.track_id:
@@ -271,15 +297,42 @@ async def vote(
 async def ranking(
     event_id: int, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)
 ) -> list[TrackScore]:
-    await Get_visible_event(db, event_id, user.id)
+    """Return the queue of the event, most voted first."""
+    event = await Get_visible_event(db, event_id, user.id)
 
     # The score is computed on read, so concurrent votes can never corrupt it.
-    score = func.sum(EventVote.vote_value)
-    result = await db.execute(
-        select(Track, score)
-        .join(EventVote, EventVote.track_id == Track.id)
-        .where(EventVote.event_id == event_id)
-        .group_by(Track.id)
-        .order_by(score.desc(), func.min(EventVote.voted_at), Track.id)
-    )
-    return [TrackScore(track=track, score=total) for track, total in result.all()]
+    result = await db.execute(Queue_query(event, user.id))
+    return [
+        TrackScore(track=track, score=total, my_vote=mine) for track, total, mine in result.all()
+    ]
+
+
+@router.post("/{event_id}/next", response_model=EventRead)
+async def Play_next_track(
+    event_id: int,
+    data: EventNextRequest,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> Event:
+    """Mark the current track as played and start the most voted one (host only)."""
+    # The row lock makes concurrent calls wait for each other.
+    event = await db.scalar(select(Event).where(Event.id == event_id).with_for_update(of=Event))
+    if event is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Event not found")
+    if event.host_id != user.id:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only the host can do this")
+
+    # Already moved on (double tap, two devices...): do not skip a second track.
+    if event.current_track_id != data.current_track_id:
+        return event
+
+    if event.current_track_id is not None:
+        db.add(EventPlayedTrack(event_id=event.id, track_id=event.current_track_id))
+        await db.flush()
+        event.current_track_id = None
+
+    next_row = (await db.execute(Queue_query(event, user.id).limit(1))).first()
+    event.current_track_id = next_row[0].id if next_row else None
+    await db.commit()
+    await db.refresh(event, ["current_track_id", "current_track"])
+    return event

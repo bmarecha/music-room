@@ -77,3 +77,71 @@ async def test_mixed_up_and_down_votes(client, user_ids, new_track):
     )
 
     assert await score_of(client, event_id, user_ids[0], track["id"]) == sum(values)
+
+
+async def next_track(client: AsyncClient, event_id: int, user_id: int, current: str | None):
+    return await client.post(
+        f"{API}/events/{event_id}/next", json={"current_track_id": current}, headers=h(user_id)
+    )
+
+
+async def test_most_voted_track_is_played_first(client, user_ids, new_track):
+    host, guest = user_ids[0], user_ids[1]
+    first, second = new_track(), new_track()
+    event_id = await create_event(client, host)
+    await vote(client, event_id, host, second)
+    await vote(client, event_id, host, first)
+    await vote(client, event_id, guest, first)
+
+    playing = (await next_track(client, event_id, host, None)).json()["current_track"]
+    assert playing["id"] == first["id"]
+    queue = (await client.get(f"{API}/events/{event_id}/tracks", headers=h(host))).json()
+    assert [item["track"]["id"] for item in queue] == [second["id"]]
+
+    playing = (await next_track(client, event_id, host, first["id"])).json()["current_track"]
+    assert playing["id"] == second["id"]
+    assert (await next_track(client, event_id, host, second["id"])).json()["current_track"] is None
+
+
+async def test_played_track_cannot_be_voted_again(client, user_ids, new_track):
+    host = user_ids[0]
+    track = new_track()
+    event_id = await create_event(client, host)
+    await vote(client, event_id, host, track)
+    await next_track(client, event_id, host, None)
+
+    assert (await vote(client, event_id, user_ids[1], track)).status_code == 409
+
+
+async def test_concurrent_next_skips_only_one_track(client, user_ids, new_track):
+    host = user_ids[0]
+    tracks = [new_track() for _ in range(4)]
+    event_id = await create_event(client, host)
+    for track in tracks:
+        await vote(client, event_id, host, track)
+    await next_track(client, event_id, host, None)
+
+    responses = await asyncio.gather(
+        *(next_track(client, event_id, host, tracks[0]["id"]) for _ in range(10))
+    )
+
+    assert {r.json()["current_track"]["id"] for r in responses} == {tracks[1]["id"]}
+
+
+async def test_only_host_plays_next(client, user_ids, new_track):
+    event_id = await create_event(client, user_ids[0])
+    await vote(client, event_id, user_ids[0], new_track())
+
+    assert (await next_track(client, event_id, user_ids[1], None)).status_code == 403
+
+
+async def test_ranking_shows_my_vote(client, user_ids, new_track):
+    host, guest = user_ids[0], user_ids[1]
+    track = new_track()
+    event_id = await create_event(client, host)
+    await vote(client, event_id, host, track, value=1)
+    await vote(client, event_id, guest, track, value=-1)
+
+    url = f"{API}/events/{event_id}/tracks"
+    assert (await client.get(url, headers=h(host))).json()[0]["my_vote"] == 1
+    assert (await client.get(url, headers=h(guest))).json()[0]["my_vote"] == -1

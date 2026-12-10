@@ -18,11 +18,14 @@ export type MusicEvent = {
   geo_radius_meters: number | null;
   start_time: string | null;
   end_time: string | null;
+  current_track: Track | null;
 };
 
-export type EventCreate = Partial<Omit<MusicEvent, 'id' | 'host_id'>> & { title: string };
+export type EventCreate = Partial<Omit<MusicEvent, 'id' | 'host_id' | 'current_track'>> & {
+  title: string;
+};
 
-export type TrackScore = { track: Track; score: number };
+export type TrackScore = { track: Track; score: number; my_vote: number };
 
 export type Position = { latitude: number; longitude: number };
 
@@ -42,6 +45,15 @@ export function Create_event(data: EventCreate): Promise<MusicEvent> {
 
 export function Get_ranking(eventId: number): Promise<TrackScore[]> {
   return apiFetch<TrackScore[]>(`/events/${eventId}/tracks`);
+}
+
+// Only moves on if currentTrackId is still the current track, so a double call skips one track.
+export function Play_next_track(
+  eventId: number,
+  currentTrackId: string | null,
+): Promise<MusicEvent> {
+  const body = JSON.stringify({ current_track_id: currentTrackId });
+  return apiFetch<MusicEvent>(`/events/${eventId}/next`, { method: 'POST', body });
 }
 
 export function Get_invitations(eventId: number): Promise<EventInvitation[]> {

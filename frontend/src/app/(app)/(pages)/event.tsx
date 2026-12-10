@@ -3,6 +3,7 @@ import { SafeAreaView, ScrollView, Text } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 
 import { Invite_friends } from '@/components/events/Invite_friends';
+import { Now_playing } from '@/components/events/Now_playing';
 import { Suggest_track_form } from '@/components/events/Suggest_track_form';
 import { Track_ranking } from '@/components/events/Track_ranking';
 import {
@@ -62,6 +63,7 @@ export default function Event_screen() {
       <Stack.Screen options={{ title: event.title }} />
       <ScrollView contentContainerStyle={eventStyles.container}>
         {error && <Text style={eventStyles.error}>{error}</Text>}
+        <Now_playing event={event} isHost={event.host_id === user?.id} onSuccess={Load_event} />
         <Track_ranking event={event} ranking={ranking} onSuccess={Load_event} />
         <Suggest_track_form event={event} onSuccess={Load_event} />
         {event.host_id === user?.id && (
