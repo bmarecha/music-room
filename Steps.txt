@@ -5,9 +5,9 @@ Establishes the security layer and user context required for all subsequent feat
 • Task 2.1: Database Migrations for Users & Roles
 	• Description: Set up Alembic (or similar) to manage database migrations for User accounts, Privacy scopes (Public, Friends-only, Private), and License/Subscription statuses.
 • Task 2.2: Backend Auth API (JWT & OAuth)
-	• Description: Implement endpoints for Email/Password registration, Email Validation mock/service, Password Reset, and Google/Facebook OAuth integration using JWT tokens for session security.
+	• Description: Implement endpoints for Email/Password registration, Email Validation service, Password Reset, and Google OAuth integration using JWT tokens for session security.
 • Task 2.3: Frontend Auth UI & Integration
-	• Description: Build login/signup screens in Expo, wire up social auth SDKs (Google/Facebook), handle JWT token storage securely, and set up protected route navigation.
+	• Description: Build login/signup screens in Expo, wire up Google social auth, handle JWT token storage securely, and set up protected route navigation.
 • Task 2.4: Backend Profile & Privacy Management API
 	• Description: Create endpoints to fetch/update profile data, music preferences, and enforce data privacy boundaries (Public, Friends-Only, Private) to protect unauthorized data access.
 • Task 2.5: Frontend Profile UI

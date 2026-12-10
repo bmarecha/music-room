@@ -6,7 +6,8 @@ Run `make seed` (or `make seed-reset` to wipe and recreate) to populate the data
 
 ## Main Test Accounts
 
-All seeded accounts share the password **`Password123!`**.
+All seeded accounts share the password :
+Password123!
 
 | Account | Email | Subscription | Email Validated | Notes |
 |---|---|---|---|---|

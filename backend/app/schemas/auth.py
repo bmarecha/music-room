@@ -1,4 +1,4 @@
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, model_validator
 
 from app.schemas.user import UserRead
 
@@ -39,7 +39,18 @@ class ResetPasswordRequest(BaseModel):
 
 
 class GoogleOAuthRequest(BaseModel):
-    id_token: str
+    id_token: str | None = None
+    code: str | None = None
+    redirect_uri: str | None = None
+    code_verifier: str | None = None
+
+    @model_validator(mode="after")
+    def validate_credentials(self) -> "GoogleOAuthRequest":
+        if not self.id_token and not self.code:
+            raise ValueError("Either id_token or code must be provided")
+        if self.code and not self.redirect_uri:
+            raise ValueError("redirect_uri is required when exchanging an authorization code")
+        return self
 
 
 class MessageResponse(BaseModel):
