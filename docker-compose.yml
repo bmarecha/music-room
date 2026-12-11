@@ -31,6 +31,8 @@ services:
     environment:
       # Address advertised by Metro, so a phone on the same network can load the bundle.
       REACT_NATIVE_PACKAGER_HOSTNAME: ${HOST_IP}
+      # Use the same Google Web client ID as the backend unless explicitly overridden.
+      EXPO_PUBLIC_GOOGLE_CLIENT_ID: ${EXPO_PUBLIC_GOOGLE_CLIENT_ID:-${OAUTH_WEB_ID:-}}
     volumes:
       - ./frontend:/app
       - /app/node_modules

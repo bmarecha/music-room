@@ -13,7 +13,7 @@ import {
 
 import { useAuth } from '@/context/AuthContext';
 import { googleOAuth, login } from '@/api/auth';
-import { promptGoogleSignIn } from '@/utils/oauth';
+import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
 
 export default function LoginScreen() {
   const { establishSession } = useAuth();
@@ -37,18 +37,17 @@ export default function LoginScreen() {
     }
   };
 
-  const handleGoogleSignIn = async () => {
+  const handleGoogleCredential = async (idToken: string) => {
     setError(null);
     try {
-      const idToken = await promptGoogleSignIn();
-      if (idToken) {
-        const response = await googleOAuth(idToken);
-        await establishSession(response);
-      }
+      const response = await googleOAuth(idToken);
+      await establishSession(response);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Connexion Google impossible');
     }
   };
+
+  const handleGoogleError = (message: string) => setError(message);
 
   return (
     <KeyboardAvoidingView
@@ -107,9 +106,10 @@ export default function LoginScreen() {
           <View style={styles.line} />
         </View>
 
-        <Pressable style={[styles.button, styles.social]} onPress={handleGoogleSignIn}>
-          <Text style={styles.socialText}>Continuer avec Google</Text>
-        </Pressable>
+        <GoogleSignInButton
+          onCredential={handleGoogleCredential}
+          onError={handleGoogleError}
+        />
 
         <View style={styles.footer}>
           <Text style={styles.footerText}>Pas encore de compte ? </Text>
@@ -170,8 +170,6 @@ const styles = StyleSheet.create({
   },
   line: { flex: 1, height: 1, backgroundColor: '#ddd' },
   separatorText: { color: '#888' },
-  social: { borderWidth: 1, borderColor: '#ddd' },
-  socialText: { fontSize: 16, fontWeight: '500', color: '#111' },
   footer: {
     flexDirection: 'row',
     justifyContent: 'center',
