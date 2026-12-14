@@ -1160,14 +1160,14 @@ async def seed_database(*, reset: bool = False) -> None:
             await _reset_database(db)
         users = await _seed_users(db)
         await _seed_friendships(db, users)
-        await _seed_tracks(db)
-        await _seed_playlists(db, users)
-        await _seed_events(db, users)
+        # await _seed_tracks(db)
+        # await _seed_playlists(db, users)
+        # await _seed_events(db, users)
 
-    print(
-        f"Seeded {len(USERS)} users, {len(TRACKS)} tracks, "
-        f"{len(PLAYLISTS)} playlists, {len(EVENTS)} events."
-    )
+    # print(
+    #     f"Seeded {len(USERS)} users, {len(TRACKS)} tracks, "
+    #     f"{len(PLAYLISTS)} playlists, {len(EVENTS)} events."
+    # )
     print(f"Main test accounts (password: {DEV_PASSWORD}):")
     print("  - alice@musicroom.dev (paid, validated)")
     print("  - bob@musicroom.dev   (free, validated)")
