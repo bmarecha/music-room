@@ -51,6 +51,8 @@ All administration, build, migration, and test commands go through the `Makefile
 > [!IMPORTANT]
 > **Never** start local server instances, databases, or package managers directly on the host machine. Everything runs in isolated containers.
 
+Run frontend checks inside the frontend container (for example, `docker compose run --rm frontend npm run lint` or `docker compose run --rm frontend npm run typecheck`). Do not install frontend npm dependencies on the host.
+
 ---
 
 ## 2. Architectural Rules
@@ -434,7 +436,7 @@ async def register(payload: RegisterRequest, db: AsyncSession = Depends(get_db))
 
 ### 6.2. TypeScript (Frontend)
 
-- **Formatter / Linter:** `eslint` (`eslint.config.js`) and `prettier` (`.prettierrc`) (runs via `make lint` / `make format`).
+- **Formatter / Linter:** `eslint` (`eslint.config.js`) and `prettier` (`.prettierrc`) (runs via `make lint` / `make format`). Run frontend checks in Docker; do not install npm dependencies on the host.
 - **Types over interfaces for unions/primitives; interfaces for object shapes:** Use `type` for union types and simple aliases, `interface` for object shapes that may be extended.
 - **No `any`.** Use `unknown` and narrow, or define a proper type.
 - **Named exports** for components and service objects. Default exports only for screen files (required by Expo Router).

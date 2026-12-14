@@ -21,6 +21,8 @@ help:
 	@echo "make format     - format backend (ruff) and frontend (prettier)"
 	@echo "make clean      - stop and remove volumes"
 
+all: env build up
+
 env:
 	@if [ ! -f .env ]; then \
 		./refresh_env.sh; \
