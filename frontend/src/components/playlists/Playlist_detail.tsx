@@ -1,16 +1,20 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
+import { useAuth } from '@/context/AuthContext';
 import { Playlist_key, usePlayer } from '@/context/PlayerContext';
 
 import { Add_track_form } from './Add_track_form';
+import { Collaborators } from './Collaborators';
 import {
   Delete_playlist,
   Error_message,
+  Get_collaborators,
   Get_playlist_tracks,
   Move_track,
   Remove_track,
   Update_playlist,
+  type Collaborator,
   type Playlist,
   type PlaylistTrack,
 } from './playlists.service';
@@ -27,6 +31,8 @@ export function Playlist_detail({ playlist, isOwner, onSuccess }: PlaylistDetail
   const [items, setItems] = useState<PlaylistTrack[]>([]);
   const [title, setTitle] = useState(playlist.title);
   const [error, setError] = useState<string | null>(null);
+  const { user } = useAuth();
+  const [collaborators, setCollaborators] = useState<Collaborator[]>([]);
 
   const Load_tracks = useCallback(async () => {
     try {
@@ -42,9 +48,19 @@ export function Playlist_detail({ playlist, isOwner, onSuccess }: PlaylistDetail
     }
   }, [playlist.id, Update_playlist_queue]);
 
+  const Load_collaborators = useCallback(async () => {
+    try {
+      setCollaborators(await Get_collaborators(playlist.id));
+    } catch (err) {
+      console.error('[Playlist_detail] load collaborators failed:', err);
+      setError(Error_message(err));
+    }
+  }, [playlist.id]);
+
   useEffect(() => {
     Load_tracks();
-  }, [Load_tracks]);
+    Load_collaborators();
+  }, [Load_tracks, Load_collaborators]);
 
   async function Run(action: () => Promise<unknown>, after: () => void) {
     try {
@@ -59,6 +75,10 @@ export function Playlist_detail({ playlist, isOwner, onSuccess }: PlaylistDetail
 
   const tracks = items.map((item) => item.track);
   const canRename = title.trim() !== '' && title.trim() !== playlist.title;
+  const role = collaborators.find((collaborator) => collaborator.user_id === user?.id)?.role;
+  const canEdit =
+    isOwner ||
+    (role !== 'viewer' && (playlist.license_restriction === 'everyone_edit' || role === 'editor'));
 
   return (
     <View>
@@ -144,39 +164,53 @@ export function Playlist_detail({ playlist, isOwner, onSuccess }: PlaylistDetail
                   <Text style={styles.muted}>{item.track.artist}</Text>
                 </View>
               </Pressable>
-              <Pressable
-                style={[styles.outlineButton, index === 0 && styles.disabled]}
-                disabled={index === 0}
-                onPress={() =>
-                  Run(() => Move_track(playlist.id, item.track_id, index - 1), Load_tracks)
-                }
-              >
-                <Text style={styles.outlineText}>↑</Text>
-              </Pressable>
-              <Pressable
-                style={[styles.outlineButton, index === items.length - 1 && styles.disabled]}
-                disabled={index === items.length - 1}
-                onPress={() =>
-                  Run(() => Move_track(playlist.id, item.track_id, index + 1), Load_tracks)
-                }
-              >
-                <Text style={styles.outlineText}>↓</Text>
-              </Pressable>
-              <Pressable
-                onPress={() => Run(() => Remove_track(playlist.id, item.track_id), Load_tracks)}
-              >
-                <Text style={styles.danger}>Retirer</Text>
-              </Pressable>
+              {canEdit && (
+                <>
+                  <Pressable
+                    style={[styles.outlineButton, index === 0 && styles.disabled]}
+                    disabled={index === 0}
+                    onPress={() =>
+                      Run(() => Move_track(playlist.id, item.track_id, index - 1), Load_tracks)
+                    }
+                  >
+                    <Text style={styles.outlineText}>↑</Text>
+                  </Pressable>
+                  <Pressable
+                    style={[styles.outlineButton, index === items.length - 1 && styles.disabled]}
+                    disabled={index === items.length - 1}
+                    onPress={() =>
+                      Run(() => Move_track(playlist.id, item.track_id, index + 1), Load_tracks)
+                    }
+                  >
+                    <Text style={styles.outlineText}>↓</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => Run(() => Remove_track(playlist.id, item.track_id), Load_tracks)}
+                  >
+                    <Text style={styles.danger}>Retirer</Text>
+                  </Pressable>
+                </>
+              )}
             </View>
           );
         })}
       </View>
 
-      <Add_track_form
-        playlistId={playlist.id}
-        addedIds={items.map((item) => item.track_id)}
-        onSuccess={Load_tracks}
-      />
+      {canEdit && (
+        <Add_track_form
+          playlistId={playlist.id}
+          addedIds={items.map((item) => item.track_id)}
+          onSuccess={Load_tracks}
+        />
+      )}
+
+      {isOwner && (
+        <Collaborators
+          playlistId={playlist.id}
+          collaborators={collaborators}
+          onSuccess={Load_collaborators}
+        />
+      )}
 
       {isOwner && (
         <Pressable
