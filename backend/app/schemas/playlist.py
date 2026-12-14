@@ -33,6 +33,10 @@ class PlaylistRead(BaseModel):
     created_at: datetime
 
 
+class PlaylistTrackMove(BaseModel):
+    position: int = Field(ge=0)
+
+
 class PlaylistCollaboratorCreate(BaseModel):
     user_id: int
     role: PlaylistCollaboratorRole = PlaylistCollaboratorRole.editor

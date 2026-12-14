@@ -8,6 +8,7 @@ import {
   Delete_playlist,
   Error_message,
   Get_playlist_tracks,
+  Move_track,
   Remove_track,
   Update_playlist,
   type Playlist,
@@ -99,6 +100,27 @@ export function Playlist_detail({ playlist, isOwner, onSuccess }: PlaylistDetail
               Rendre {playlist.visibility === 'public' ? 'privée' : 'publique'}
             </Text>
           </Pressable>
+          <Pressable
+            style={styles.outlineButton}
+            onPress={() =>
+              Run(
+                () =>
+                  Update_playlist(playlist.id, {
+                    license_restriction:
+                      playlist.license_restriction === 'everyone_edit'
+                        ? 'invited_only_edit'
+                        : 'everyone_edit',
+                  }),
+                onSuccess,
+              )
+            }
+          >
+            <Text style={styles.outlineText}>
+              {playlist.license_restriction === 'everyone_edit'
+                ? 'Réserver la modification aux invités'
+                : 'Autoriser tout le monde à modifier'}
+            </Text>
+          </Pressable>
         </View>
       )}
 
@@ -121,6 +143,24 @@ export function Playlist_detail({ playlist, isOwner, onSuccess }: PlaylistDetail
                   <Text style={[styles.text, isCurrent && styles.playing]}>{item.track.title}</Text>
                   <Text style={styles.muted}>{item.track.artist}</Text>
                 </View>
+              </Pressable>
+              <Pressable
+                style={[styles.outlineButton, index === 0 && styles.disabled]}
+                disabled={index === 0}
+                onPress={() =>
+                  Run(() => Move_track(playlist.id, item.track_id, index - 1), Load_tracks)
+                }
+              >
+                <Text style={styles.outlineText}>↑</Text>
+              </Pressable>
+              <Pressable
+                style={[styles.outlineButton, index === items.length - 1 && styles.disabled]}
+                disabled={index === items.length - 1}
+                onPress={() =>
+                  Run(() => Move_track(playlist.id, item.track_id, index + 1), Load_tracks)
+                }
+              >
+                <Text style={styles.outlineText}>↓</Text>
               </Pressable>
               <Pressable
                 onPress={() => Run(() => Remove_track(playlist.id, item.track_id), Load_tracks)}
