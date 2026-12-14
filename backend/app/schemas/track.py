@@ -16,3 +16,7 @@ class TrackRead(TrackBase):
     model_config = ConfigDict(from_attributes=True)
 
     id: str
+
+
+class TrackStream(BaseModel):
+    url: str

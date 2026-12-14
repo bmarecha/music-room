@@ -7,8 +7,11 @@
       "expo-router",
       [
         "expo-location",
-        { "locationWhenInUsePermission": "Music Room vérifie que vous êtes sur le lieu de l'événement pour voter." }
-      ]
+        {
+          "locationWhenInUsePermission": "Music Room vérifie que vous êtes sur le lieu de l'événement pour voter."
+        }
+      ],
+      ["expo-audio", { "microphonePermission": false, "recordAudioAndroid": false, "enableBackgroundPlayback": false }]
     ],
     "experiments": {
       "typedRoutes": true

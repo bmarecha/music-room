@@ -47,6 +47,12 @@ class EventRead(BaseModel):
     geo_radius_meters: int | None
     start_time: datetime | None
     end_time: datetime | None
+    current_track: TrackRead | None
+
+
+class EventNextRequest(BaseModel):
+    # The track the host's player is finishing: the server only moves on if it is still current.
+    current_track_id: str | None = Field(default=None, max_length=50)
 
 
 class EventInvitationCreate(BaseModel):
@@ -84,3 +90,4 @@ class EventVoteRead(BaseModel):
 class TrackScore(BaseModel):
     track: TrackRead
     score: int
+    my_vote: int

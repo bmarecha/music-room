@@ -7,7 +7,7 @@ from app.models.playlist import (
     PlaylistLicenseRestriction,
     PlaylistVisibility,
 )
-from app.schemas.track import TrackCreate
+from app.schemas.track import TrackCreate, TrackRead
 
 
 class PlaylistCreate(BaseModel):
@@ -31,6 +31,10 @@ class PlaylistRead(BaseModel):
     visibility: PlaylistVisibility
     license_restriction: PlaylistLicenseRestriction
     created_at: datetime
+
+
+class PlaylistTrackMove(BaseModel):
+    position: int = Field(ge=0)
 
 
 class PlaylistCollaboratorCreate(BaseModel):
@@ -61,3 +65,4 @@ class PlaylistTrackRead(BaseModel):
     position: int
     added_by: int | None
     added_at: datetime
+    track: TrackRead

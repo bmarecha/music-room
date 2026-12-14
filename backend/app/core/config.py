@@ -30,6 +30,7 @@ class Settings(BaseSettings):
     email_from: str = ""
 
     google_client_id: str = ""
+    audius_api_key: str = ""
     oauth_web_id: str = ""
     oauth_web_secret: str = ""
     allow_mock_oauth: bool = True

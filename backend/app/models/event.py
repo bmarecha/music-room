@@ -4,9 +4,10 @@ from decimal import Decimal
 
 from sqlalchemy import DateTime, ForeignKey, Integer, Numeric, String, func, text
 from sqlalchemy import Enum as SAEnum
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
+from app.models.track import Track
 
 
 class EventVisibility(str, enum.Enum):
@@ -53,6 +54,11 @@ class Event(Base):
     geo_radius_meters: Mapped[int | None]
     start_time: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     end_time: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    current_track_id: Mapped[str | None] = mapped_column(
+        String(50), ForeignKey("tracks.id", ondelete="SET NULL")
+    )
+
+    current_track: Mapped[Track | None] = relationship(lazy="joined")
 
 
 class EventInvitation(Base):
@@ -93,3 +99,20 @@ class EventVote(Base):
     voted_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+
+
+class EventPlayedTrack(Base):
+    """A track that was already played: it leaves the queue and cannot be voted on again."""
+
+    __tablename__ = "event_played_tracks"
+
+    event_id: Mapped[int] = mapped_column(
+        ForeignKey("events.id", ondelete="CASCADE"), primary_key=True
+    )
+    track_id: Mapped[str] = mapped_column(
+        String(50), ForeignKey("tracks.id", ondelete="CASCADE"), primary_key=True
+    )
+    played_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+

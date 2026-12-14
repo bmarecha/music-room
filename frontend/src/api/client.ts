@@ -18,6 +18,10 @@ export function setApiAccessToken(token: string | null) {
   currentAccessToken = token;
 }
 
+export function getApiAccessToken(): string | null {
+  return currentAccessToken;
+}
+
 export function setOnUnauthorized(callback: (() => void) | null) {
   onUnauthorizedCallback = callback;
 }
