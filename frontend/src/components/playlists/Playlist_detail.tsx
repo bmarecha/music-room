@@ -14,6 +14,7 @@ import {
   Move_track,
   Remove_track,
   Update_playlist,
+  Watch_playlist,
   type Collaborator,
   type Playlist,
   type PlaylistTrack,
@@ -57,10 +58,21 @@ export function Playlist_detail({ playlist, isOwner, onSuccess }: PlaylistDetail
     }
   }, [playlist.id]);
 
+
   useEffect(() => {
     Load_tracks();
     Load_collaborators();
   }, [Load_tracks, Load_collaborators]);
+
+  useEffect(
+    () =>
+      Watch_playlist(playlist.id, () => {
+        Load_tracks();
+        Load_collaborators();
+        onSuccess(); // titre, visibilité, licence, suppression
+      }),
+    [playlist.id, Load_tracks, Load_collaborators, onSuccess],
+  );
 
   async function Run(action: () => Promise<unknown>, after: () => void) {
     try {

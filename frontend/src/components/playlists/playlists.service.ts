@@ -1,4 +1,5 @@
-import { apiFetch } from '@/api/client';
+import { apiFetch, getApiAccessToken } from '@/api/client';
+import { API_URL } from '@/api/config';
 import type { Track } from '@/api/tracks';
 
 export { Search_tracks, type Track } from '@/api/tracks';
@@ -72,4 +73,28 @@ export function Set_collaborator(id: number, userId: number, role: Role): Promis
 }
 export function Remove_collaborator(id: number, userId: number): Promise<void> {
   return apiFetch<void>(`/playlists/${id}/collaborators/${userId}`, { method: 'DELETE' });
+}
+
+export function Watch_playlist(id: number, onChange: () => void): () => void {
+  let socket: WebSocket | null = null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let stopped = false;
+
+  function Connect() {
+    const ws = new WebSocket(`${API_URL.replace(/^http/, 'ws')}/playlists/${id}/ws`);
+    socket = ws;
+    ws.onopen = () => ws.send(JSON.stringify({ token: getApiAccessToken() }));
+    ws.onmessage = () => onChange();
+    ws.onclose = (event) => {
+      // 1008 = accès refusé : inutile de réessayer.
+      if (!stopped && event.code !== 1008) timer = setTimeout(Connect, 2000);
+    };
+  }
+
+  Connect();
+  return () => {
+    stopped = true;
+    clearTimeout(timer);
+    socket?.close();
+  };
 }

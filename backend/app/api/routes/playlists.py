@@ -1,9 +1,9 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisconnect, status
 from sqlalchemy import func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_user
+from app.api.deps import get_current_user, get_user_from_token
 from app.db.session import get_db
 from app.models.playlist import (
     Playlist,
@@ -26,10 +26,11 @@ from app.schemas.playlist import (
     PlaylistTrackMove,
 )
 
+import asyncio
+
+from app.core.realtime import rooms
+
 router = APIRouter(prefix="/playlists", tags=["playlist-editor"])
-
-# TODO: real-time reordering over WebSockets, move a track to another position.
-
 
 async def get_collaborator_role(
     db: AsyncSession, playlist_id: int, user_id: int
@@ -147,6 +148,7 @@ async def update_playlist(
     for field, value in data.model_dump(exclude_none=True).items():
         setattr(playlist, field, value)
     await db.commit()
+    await rooms.notify(playlist_id)
     await db.refresh(playlist)
     return playlist
 
@@ -160,6 +162,7 @@ async def delete_playlist(
     playlist = await get_owned_playlist(db, playlist_id, user.id)
     await db.delete(playlist)
     await db.commit()
+    await rooms.notify(playlist_id)
 
 
 # ---- Tracks of a playlist ----
@@ -230,6 +233,7 @@ async def add_playlist_track(
     )
     db.add(playlist_track)
     await db.commit()
+    await rooms.notify(playlist_id)
     await db.refresh(playlist_track)
     return playlist_track
 
@@ -266,6 +270,7 @@ async def move_playlist_track(
         )
         item.position = new
     await db.commit()
+    await rooms.notify(playlist_id)
     await db.refresh(item)
     return item
 
@@ -292,7 +297,7 @@ async def remove_playlist_track(
         .values(position=PlaylistTrack.position - 1)
     )
     await db.commit()
-
+    await rooms.notify(playlist_id)
 
 # ---- Collaborators ----
 
@@ -336,6 +341,7 @@ async def add_collaborator(
     )
     collaborator = result.scalar_one()
     await db.commit()
+    await rooms.notify(playlist_id)
     return collaborator
 
 
@@ -355,3 +361,33 @@ async def remove_collaborator(
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Collaborator not found")
     await db.delete(collaborator)
     await db.commit()
+    await rooms.notify(playlist_id)
+
+
+
+@router.websocket("/{playlist_id}/ws")
+async def watch_playlist(
+    websocket: WebSocket, playlist_id: int, db: AsyncSession = Depends(get_db)
+) -> None:
+    await websocket.accept()
+    try:
+        message = await asyncio.wait_for(websocket.receive_json(), timeout=10)
+        user = await get_user_from_token(message["token"], db)
+        await get_viewable_playlist(db, playlist_id, user.id)
+    except WebSocketDisconnect:
+        return
+    except (HTTPException, TimeoutError, ValueError, KeyError, TypeError):
+        await websocket.close(code=1008)
+        return
+    finally:
+        await db.close()
+
+    rooms.join(playlist_id, websocket)
+    try:
+        await websocket.send_json({"type": "ready"})
+        while True:
+            await websocket.receive_text()  # attend la déconnexion
+    except WebSocketDisconnect:
+        pass
+    finally:
+        rooms.leave(playlist_id, websocket)
