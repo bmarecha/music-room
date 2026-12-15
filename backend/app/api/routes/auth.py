@@ -2,6 +2,7 @@ import logging
 
 import jwt
 from fastapi import APIRouter, Depends, HTTPException, status
+from starlette.concurrency import run_in_threadpool
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -64,7 +65,7 @@ async def register(
 
     user = User(
         email=payload.email,
-        password_hash=hash_password(payload.password),
+        password_hash=await run_in_threadpool(hash_password, payload.password),
         public_name=payload.public_name,
         is_email_validated=False,
     )
@@ -111,7 +112,7 @@ async def login(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Account was created using Google. Please sign in with Google.",
         )
-    if not verify_password(payload.password, user.password_hash):
+    if not await run_in_threadpool(verify_password, payload.password, user.password_hash):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password",
@@ -251,7 +252,7 @@ async def reset_password(
             detail="User not found",
         )
 
-    user.password_hash = hash_password(payload.new_password)
+    user.password_hash = await run_in_threadpool(hash_password, payload.new_password)
     user.token_version += 1
     await db.commit()
     return MessageResponse(message="Password reset successfully")

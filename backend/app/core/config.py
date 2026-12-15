@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 60 * 24
     auth_rate_limit_attempts: int = 10
     auth_rate_limit_window_seconds: int = 60
+    db_pool_size: int = 20
+    db_max_overflow: int = 20
     email_token_expire_hours: int = 24
     reset_token_expire_minutes: int = 60
 
