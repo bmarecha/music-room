@@ -15,6 +15,7 @@ services:
     env_file: .env
     environment:
       POSTGRES_HOST: db
+      AUTH_RATE_LIMIT_ATTEMPTS: ${AUTH_RATE_LIMIT_ATTEMPTS:-10}
     volumes:
       - ./backend:/app
     ports:
@@ -36,6 +37,15 @@ services:
       - /app/node_modules
     ports:
       - "8081:8081"
+    depends_on:
+      - backend
+
+  loadtest:
+    image: docker.io/locustio/locust:2.48.0
+    profiles: ["loadtest"]
+    user: root
+    volumes:
+      - ./loadtest:/mnt/locust
     depends_on:
       - backend
 

@@ -1,6 +1,6 @@
 COMPOSE ?= docker compose
 
-.PHONY: help env env-refresh build up down restart re logs ps test migrate migration seed seed-reset psql clean lint format
+.PHONY: help env env-refresh build up down restart re logs ps test migrate migration seed seed-reset psql clean lint format loadtest
 
 help:
 	@echo "make env        - create .env from .env.example"
@@ -17,6 +17,7 @@ help:
 	@echo "make seed       - seed the database with dev test data"
 	@echo "make seed-reset - truncate and re-seed the database"
 	@echo "make psql       - open a psql shell"
+	@echo "make loadtest   - measure how many simultaneous users the API holds"
 	@echo "make lint       - lint backend (ruff) and frontend (eslint)"
 	@echo "make format     - format backend (ruff) and frontend (prettier)"
 	@echo "make clean      - stop and remove volumes"
@@ -87,3 +88,6 @@ format:
 
 clean:
 	$(COMPOSE) down -v
+
+loadtest: env
+	COMPOSE="$(COMPOSE)" STEPS="$(STEPS)" DURATION="$(DURATION)" ./loadtest/run.sh
