@@ -1,2 +1,4 @@
 results/*.csv
 results/*.html
+results/*.log
+results/done

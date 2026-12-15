@@ -20,7 +20,7 @@ def Make_track(number: int) -> dict:
 
 def Register(session, name: str) -> dict:
     payload = {
-        "email": f"{name}-{uuid.uuid4().hex[:12]}@load.test",
+        "email": f"{name}-{uuid.uuid4().hex[:12]}@example.com",
         "password": "Password123!",
         "public_name": name,
     }
