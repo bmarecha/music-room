@@ -1,12 +1,12 @@
 import math
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, WebSocket, WebSocketDisconnect
 from sqlalchemy import case, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_user, get_db
+from app.api.deps import get_current_user, get_db, get_user_from_token
 from app.models.event import (
     Event,
     EventInvitation,
@@ -28,6 +28,10 @@ from app.schemas.event import (
     EventVoteRead,
     TrackScore,
 )
+
+import asyncio
+
+from app.core.realtime import event_rooms
 
 router = APIRouter(prefix="/events", tags=["track-vote"])
 
@@ -188,6 +192,7 @@ async def Save_invitation(db: AsyncSession, event_id: int, user_id: int) -> Even
     )
     invitation = result.scalar_one()
     await db.commit()
+    await event_rooms.notify(event_id)
     return invitation
 
 
@@ -290,6 +295,7 @@ async def vote(
     result = await db.execute(stmt)
     event_vote = result.scalar_one()
     await db.commit()
+    await event_rooms.notify(event_id)
     return event_vote
 
 
@@ -334,5 +340,32 @@ async def Play_next_track(
     next_row = (await db.execute(Queue_query(event, user.id).limit(1))).first()
     event.current_track_id = next_row[0].id if next_row else None
     await db.commit()
+    await event_rooms.notify(event_id)
     await db.refresh(event, ["current_track_id", "current_track"])
     return event
+
+
+@router.websocket("/{event_id}/ws")
+async def Watch_event(websocket: WebSocket, event_id: int, db: AsyncSession = Depends(get_db)) -> None:
+    await websocket.accept()
+    try:
+        message = await asyncio.wait_for(websocket.receive_json(), timeout=10)
+        user = await get_user_from_token(message["token"], db)
+        await Get_visible_event(db, event_id, user.id)
+    except WebSocketDisconnect:
+        return
+    except (HTTPException, TimeoutError, ValueError, KeyError, TypeError):
+        await websocket.close(code=1008)
+        return
+    finally:
+        await db.close()   # ne pas garder une connexion DB ouverte pendant toute la soirée
+
+    event_rooms.join(event_id, websocket)
+    try:
+        await websocket.send_json({"type": "ready"})
+        while True:
+            await websocket.receive_text()
+    except WebSocketDisconnect:
+        pass
+    finally:
+        event_rooms.leave(event_id, websocket)

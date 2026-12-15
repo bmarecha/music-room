@@ -3,8 +3,9 @@ import asyncio
 from fastapi import WebSocket
 
 
-class PlaylistRooms:
-    def __init__(self) -> None:
+class Rooms:
+    def __init__(self, message_type: str) -> None:
+        self._message_type = message_type
         self._rooms: dict[int, set[WebSocket]] = {}
 
     def join(self, playlist_id: int, socket: WebSocket) -> None:
@@ -20,11 +21,11 @@ class PlaylistRooms:
         sockets = list(self._rooms.get(playlist_id, ()))
         await asyncio.gather(*(self._send(playlist_id, socket) for socket in sockets))
 
-    async def _send(self, playlist_id: int, socket: WebSocket) -> None:
+    async def _send(self, room_id: int, socket: WebSocket) -> None:
         try:
-            await asyncio.wait_for(socket.send_json({"type": "playlist_changed"}), timeout=2)
+            await asyncio.wait_for(socket.send_json({"type": self._message_type}), timeout=2)
         except Exception:
-            self.leave(playlist_id, socket)
+            self.leave(room_id, socket)
 
-
-rooms = PlaylistRooms()
+playlist_rooms = Rooms("playlist_changed")
+event_rooms = Rooms("event_changed")

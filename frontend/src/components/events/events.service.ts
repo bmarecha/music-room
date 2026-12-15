@@ -1,6 +1,7 @@
 import * as Location from 'expo-location';
 
-import { apiFetch } from '@/api/client';
+import { API_URL } from '@/api/config';
+import { apiFetch, getApiAccessToken } from '@/api/client';
 import type { Track } from '@/api/tracks';
 
 export { Search_tracks, type Track } from '@/api/tracks';
@@ -92,4 +93,28 @@ export function Error_message(error: unknown): string {
     return error.message;
   }
   return 'Une erreur est survenue.';
+}
+
+export function Watch_event(id: number, onChange: () => void): () => void {
+  let socket: WebSocket | null = null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let stopped = false;
+
+  function Connect() {
+    const ws = new WebSocket(`${API_URL.replace(/^http/, 'ws')}/events/${id}/ws`);
+    socket = ws;
+    ws.onopen = () => ws.send(JSON.stringify({ token: getApiAccessToken() }));
+    ws.onmessage = () => onChange();
+    ws.onclose = (event) => {
+      // 1008 = accès refusé : inutile de réessayer.
+      if (!stopped && event.code !== 1008) timer = setTimeout(Connect, 2000);
+    };
+  }
+
+  Connect();
+  return () => {
+    stopped = true;
+    clearTimeout(timer);
+    socket?.close();
+  };
 }

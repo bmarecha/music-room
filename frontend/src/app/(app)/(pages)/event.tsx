@@ -11,6 +11,7 @@ import {
   Get_event,
   Get_invitations,
   Get_ranking,
+  Watch_event,
   type EventInvitation,
   type MusicEvent,
   type TrackScore,
@@ -19,7 +20,7 @@ import { eventStyles } from '@/components/events/events.styles';
 import { profileService, type Friend } from '@/components/profile/profile.service';
 import { useAuth } from '@/context/AuthContext';
 
-const REFRESH_DELAY_MS = 5000;
+// const REFRESH_DELAY_MS = 5000;
 
 export default function Event_screen() {
   const { user } = useAuth();
@@ -48,11 +49,8 @@ export default function Event_screen() {
     }
   }, [eventId]);
 
-  useEffect(() => {
-    Load_event();
-    const timer = setInterval(Load_event, REFRESH_DELAY_MS);
-    return () => clearInterval(timer);
-  }, [Load_event]);
+  useEffect(() => { Load_event(); }, [Load_event]);
+  useEffect(() => Watch_event(eventId, Load_event), [eventId, Load_event]);
 
   if (!event) {
     return <Text style={eventStyles.error}>{error}</Text>;

@@ -28,7 +28,7 @@ from app.schemas.playlist import (
 
 import asyncio
 
-from app.core.realtime import rooms
+from app.core.realtime import playlist_rooms
 
 router = APIRouter(prefix="/playlists", tags=["playlist-editor"])
 
@@ -148,7 +148,7 @@ async def update_playlist(
     for field, value in data.model_dump(exclude_none=True).items():
         setattr(playlist, field, value)
     await db.commit()
-    await rooms.notify(playlist_id)
+    await playlist_rooms.notify(playlist_id)
     await db.refresh(playlist)
     return playlist
 
@@ -162,7 +162,7 @@ async def delete_playlist(
     playlist = await get_owned_playlist(db, playlist_id, user.id)
     await db.delete(playlist)
     await db.commit()
-    await rooms.notify(playlist_id)
+    await playlist_rooms.notify(playlist_id)
 
 
 # ---- Tracks of a playlist ----
@@ -233,7 +233,7 @@ async def add_playlist_track(
     )
     db.add(playlist_track)
     await db.commit()
-    await rooms.notify(playlist_id)
+    await playlist_rooms.notify(playlist_id)
     await db.refresh(playlist_track)
     return playlist_track
 
@@ -270,7 +270,7 @@ async def move_playlist_track(
         )
         item.position = new
     await db.commit()
-    await rooms.notify(playlist_id)
+    await playlist_rooms.notify(playlist_id)
     await db.refresh(item)
     return item
 
@@ -297,7 +297,7 @@ async def remove_playlist_track(
         .values(position=PlaylistTrack.position - 1)
     )
     await db.commit()
-    await rooms.notify(playlist_id)
+    await playlist_rooms.notify(playlist_id)
 
 # ---- Collaborators ----
 
@@ -341,7 +341,7 @@ async def add_collaborator(
     )
     collaborator = result.scalar_one()
     await db.commit()
-    await rooms.notify(playlist_id)
+    await playlist_rooms.notify(playlist_id)
     return collaborator
 
 
@@ -361,7 +361,7 @@ async def remove_collaborator(
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Collaborator not found")
     await db.delete(collaborator)
     await db.commit()
-    await rooms.notify(playlist_id)
+    await playlist_rooms.notify(playlist_id)
 
 
 
@@ -382,7 +382,7 @@ async def watch_playlist(
     finally:
         await db.close()
 
-    rooms.join(playlist_id, websocket)
+    playlist_rooms.join(playlist_id, websocket)
     try:
         await websocket.send_json({"type": "ready"})
         while True:
@@ -390,4 +390,4 @@ async def watch_playlist(
     except WebSocketDisconnect:
         pass
     finally:
-        rooms.leave(playlist_id, websocket)
+        playlist_rooms.leave(playlist_id, websocket)
