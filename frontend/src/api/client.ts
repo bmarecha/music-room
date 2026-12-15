@@ -2,7 +2,7 @@ import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import { Platform } from 'react-native';
 
-import { API_URL } from './config';
+import { Get_api_url } from './config';
 
 // Sent with every request so the back-end can log platform, device and app version.
 const clientHeaders: Record<string, string> = {
@@ -37,7 +37,7 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
     headers['Authorization'] = `Bearer ${currentAccessToken}`;
   }
 
-  const response = await fetch(`${API_URL}${path}`, {
+  const response = await fetch(`${Get_api_url()}${path}`, {
     ...init,
     headers,
   });

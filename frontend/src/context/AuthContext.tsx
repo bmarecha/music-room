@@ -13,6 +13,7 @@ import {
   type User,
 } from '@/api/auth';
 import { setApiAccessToken, setOnUnauthorized } from '@/api/client';
+import { Load_saved_api_url } from '@/api/config';
 import { deleteToken, getToken, saveToken } from '@/utils/storage';
 
 type AuthContextType = {
@@ -58,6 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Initial token restoration
   useEffect(() => {
     const initializeAuth = async () => {
+      await Load_saved_api_url();
       try {
         const storedToken = await getToken();
         if (storedToken) {

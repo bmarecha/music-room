@@ -1,5 +1,5 @@
 import { apiFetch, getApiAccessToken } from '@/api/client';
-import { API_URL } from '@/api/config';
+import { Get_api_url } from '@/api/config';
 import type { Track } from '@/api/tracks';
 
 export { Search_tracks, type Track } from '@/api/tracks';
@@ -81,7 +81,7 @@ export function Watch_playlist(id: number, onChange: () => void): () => void {
   let stopped = false;
 
   function Connect() {
-    const ws = new WebSocket(`${API_URL.replace(/^http/, 'ws')}/playlists/${id}/ws`);
+    const ws = new WebSocket(`${Get_api_url().replace(/^http/, 'ws')}/playlists/${id}/ws`);
     socket = ws;
     ws.onopen = () => ws.send(JSON.stringify({ token: getApiAccessToken() }));
     ws.onmessage = () => onChange();

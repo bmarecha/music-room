@@ -14,6 +14,7 @@ import {
 import { useAuth } from '@/context/AuthContext';
 import { googleOAuth, register } from '@/api/auth';
 import { GoogleSignInButton } from '@/components/auth/GoogleSignInButton';
+import { Server_address_form } from '@/components/settings/Server_address_form';
 
 export default function RegisterScreen() {
   const { establishSession } = useAuth();
@@ -150,6 +151,7 @@ export default function RegisterScreen() {
             <Text style={styles.link}>Se connecter</Text>
           </Pressable>
         </View>
+        <Server_address_form />
       </ScrollView>
     </KeyboardAvoidingView>
   );

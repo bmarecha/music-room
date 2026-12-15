@@ -1,6 +1,6 @@
 import * as Location from 'expo-location';
 
-import { API_URL } from '@/api/config';
+import { Get_api_url } from '@/api/config';
 import { apiFetch, getApiAccessToken } from '@/api/client';
 import type { Track } from '@/api/tracks';
 
@@ -101,7 +101,7 @@ export function Watch_event(id: number, onChange: () => void): () => void {
   let stopped = false;
 
   function Connect() {
-    const ws = new WebSocket(`${API_URL.replace(/^http/, 'ws')}/events/${id}/ws`);
+    const ws = new WebSocket(`${Get_api_url().replace(/^http/, 'ws')}/events/${id}/ws`);
     socket = ws;
     ws.onopen = () => ws.send(JSON.stringify({ token: getApiAccessToken() }));
     ws.onmessage = () => onChange();
