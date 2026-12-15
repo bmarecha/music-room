@@ -32,7 +32,7 @@ class Settings(BaseSettings):
     google_client_id: str = ""
     oauth_web_id: str = ""
     oauth_web_secret: str = ""
-    allow_mock_oauth: bool = True
+    allow_mock_oauth: bool = False
     cors_origins: list[str] = ["*"]
 
     @property

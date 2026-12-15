@@ -17,6 +17,7 @@ services:
     env_file: .env
     environment:
       POSTGRES_HOST: db
+      ALLOW_MOCK_OAUTH: "false"
     volumes:
       - ./backend:/app
     ports:
@@ -24,6 +25,14 @@ services:
     depends_on:
       db:
         condition: service_healthy
+
+  api-tunnel:
+    image: docker.io/cloudflare/cloudflared:latest
+    profiles:
+      - tunnel
+    command: tunnel --no-autoupdate --url http://backend:8000
+    depends_on:
+      - backend
 
   frontend:
     build: ./frontend

@@ -1,11 +1,15 @@
 COMPOSE ?= docker compose
 
-.PHONY: help env env-refresh build up down restart re logs ps test migrate migration seed seed-reset psql clean lint format
+.PHONY: help env env-refresh build up down restart re logs ps test migrate migration seed seed-reset psql clean lint format android-dev-build tunnel-up tunnel-logs tunnel-down
 
 help:
 	@echo "make env        - create .env from .env.example"
 	@echo "make build      - build the docker images"
 	@echo "make up         - start db, backend and frontend"
+	@echo "make android-dev-build - start an EAS Android development APK build (set EXPO_TOKEN)"
+	@echo "make tunnel-up  - expose the backend through a temporary HTTPS tunnel"
+	@echo "make tunnel-logs - show the temporary backend tunnel URL"
+	@echo "make tunnel-down - stop the backend tunnel"
 	@echo "make down       - stop everything"
 	@echo "make logs       - follow all logs"
 	@echo "make logs SERVICE=backend      - follow backend logs"
@@ -36,6 +40,20 @@ build: env
 
 up: env
 	$(COMPOSE) up -d --build
+
+android-dev-build: env
+	@grep -q '^EXPO_TOKEN=.' .env || { echo "Set EXPO_TOKEN in .env before building." >&2; exit 1; }
+	$(COMPOSE) run --rm --no-deps -e EAS_NO_VCS=1 frontend npx --yes eas-cli@latest build --platform android --profile development
+
+tunnel-up: env
+	@grep -q '^SECRET_KEY=.' .env && ! grep -q '^SECRET_KEY=change-me' .env || { echo "Set a unique SECRET_KEY in .env before exposing the API." >&2; exit 1; }
+	$(COMPOSE) --profile tunnel up -d api-tunnel
+
+tunnel-logs:
+	$(COMPOSE) --profile tunnel logs -f api-tunnel
+
+tunnel-down:
+	$(COMPOSE) --profile tunnel stop api-tunnel
 
 down:
 	$(COMPOSE) down

@@ -10,6 +10,7 @@ __pycache__/
 
 # Node / Expo (see also frontend/.gitignore)
 node_modules/
+package-lock.json
 
 # Editors
 .vscode/

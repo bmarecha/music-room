@@ -1,17 +1,6 @@
 Phase 1: Foundations & Infrastructure - done by Gaetan
 
-Phase 2: Authentication & User Management - Dep Phase 1 - to do by Baptiste
-Establishes the security layer and user context required for all subsequent features.
-• Task 2.1: Database Migrations for Users & Roles
-	• Description: Set up Alembic (or similar) to manage database migrations for User accounts, Privacy scopes (Public, Friends-only, Private), and License/Subscription statuses.
-• Task 2.2: Backend Auth API (JWT & OAuth)
-	• Description: Implement endpoints for Email/Password registration, Email Validation service, Password Reset, and Google OAuth integration using JWT tokens for session security.
-• Task 2.3: Frontend Auth UI & Integration
-	• Description: Build login/signup screens in Expo, wire up Google social auth, handle JWT token storage securely, and set up protected route navigation.
-• Task 2.4: Backend Profile & Privacy Management API
-	• Description: Create endpoints to fetch/update profile data, music preferences, and enforce data privacy boundaries (Public, Friends-Only, Private) to protect unauthorized data access.
-• Task 2.5: Frontend Profile UI
-	• Description: Build the Profile view in Expo with sections for public, friend-locked, and private information, plus music preferences.
+Phase 2: Authentication & User Management - Dep Phase 1 - done by Baptiste
 
 
 Phase 3: Core Logic – Playlists, Voting & Concurrency - Dep 2.1 - TODO Gaetan
