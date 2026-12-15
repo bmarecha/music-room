@@ -7,6 +7,7 @@ from sqlalchemy import make_url, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from app.core.config import settings
+from app.core.rate_limit import Reset_rate_limits
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
@@ -36,6 +37,11 @@ def isolate_auth_settings(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(settings, "oauth_web_id", "")
     monkeypatch.setattr(settings, "oauth_web_secret", "")
     monkeypatch.setattr(settings, "google_client_id", "")
+
+
+@pytest.fixture(autouse=True)
+def Reset_rate_limits_between_tests() -> None:
+    Reset_rate_limits()
 
 
 @pytest.fixture

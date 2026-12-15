@@ -28,6 +28,8 @@ async def get_user_from_token(token: str, db: AsyncSession) -> User:
     user = await db.scalar(select(User).where(User.id == user_id))
     if user is None:
         raise credentials_exception
+    if payload.get("ver", 0) != user.token_version:
+        raise credentials_exception
     return user
 
 

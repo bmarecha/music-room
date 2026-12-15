@@ -12,6 +12,7 @@ from app.core.email import (
     send_verification_email,
 )
 from app.core.oauth import verify_google_oauth
+from app.core.rate_limit import Limit_auth_attempts
 from app.core.security import (
     create_access_token,
     create_action_token,
@@ -39,7 +40,16 @@ logger = logging.getLogger("musicroom.auth")
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
-@router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
+def Create_session_token(user: User) -> str:
+    return create_access_token(user.id, extra_claims={"ver": user.token_version})
+
+
+@router.post(
+    "/register",
+    response_model=TokenResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(Limit_auth_attempts)],
+)
 async def register(
     payload: RegisterRequest,
     db: AsyncSession = Depends(get_db),
@@ -69,7 +79,7 @@ async def register(
     except EmailDeliveryError:
         logger.warning("Initial verification email failed for %s; user can resend.", user.email)
 
-    access_token = create_access_token(user.id)
+    access_token = Create_session_token(user)
     return TokenResponse(
         access_token=access_token,
         token_type="bearer",
@@ -78,7 +88,11 @@ async def register(
     )
 
 
-@router.post("/login", response_model=TokenResponse)
+@router.post(
+    "/login",
+    response_model=TokenResponse,
+    dependencies=[Depends(Limit_auth_attempts)],
+)
 async def login(
     payload: LoginRequest,
     db: AsyncSession = Depends(get_db),
@@ -103,7 +117,7 @@ async def login(
             detail="Invalid email or password",
         )
 
-    access_token = create_access_token(user.id)
+    access_token = Create_session_token(user)
     return TokenResponse(
         access_token=access_token,
         token_type="bearer",
@@ -112,7 +126,11 @@ async def login(
     )
 
 
-@router.post("/verify-email", response_model=MessageResponse)
+@router.post(
+    "/verify-email",
+    response_model=MessageResponse,
+    dependencies=[Depends(Limit_auth_attempts)],
+)
 async def verify_email(
     payload: VerifyEmailRequest,
     db: AsyncSession = Depends(get_db),
@@ -145,7 +163,11 @@ async def verify_email(
     return MessageResponse(message="Email verified successfully")
 
 
-@router.post("/resend-verification", response_model=MessageResponse)
+@router.post(
+    "/resend-verification",
+    response_model=MessageResponse,
+    dependencies=[Depends(Limit_auth_attempts)],
+)
 async def resend_verification(
     payload: ResendVerificationRequest,
     db: AsyncSession = Depends(get_db),
@@ -169,7 +191,11 @@ async def resend_verification(
     )
 
 
-@router.post("/forgot-password", response_model=MessageResponse)
+@router.post(
+    "/forgot-password",
+    response_model=MessageResponse,
+    dependencies=[Depends(Limit_auth_attempts)],
+)
 async def forgot_password(
     payload: ForgotPasswordRequest,
     db: AsyncSession = Depends(get_db),
@@ -193,7 +219,11 @@ async def forgot_password(
     )
 
 
-@router.post("/reset-password", response_model=MessageResponse)
+@router.post(
+    "/reset-password",
+    response_model=MessageResponse,
+    dependencies=[Depends(Limit_auth_attempts)],
+)
 async def reset_password(
     payload: ResetPasswordRequest,
     db: AsyncSession = Depends(get_db),
@@ -222,11 +252,16 @@ async def reset_password(
         )
 
     user.password_hash = hash_password(payload.new_password)
+    user.token_version += 1
     await db.commit()
     return MessageResponse(message="Password reset successfully")
 
 
-@router.post("/oauth/google", response_model=TokenResponse)
+@router.post(
+    "/oauth/google",
+    response_model=TokenResponse,
+    dependencies=[Depends(Limit_auth_attempts)],
+)
 async def google_oauth(
     payload: GoogleOAuthRequest,
     db: AsyncSession = Depends(get_db),
@@ -264,7 +299,7 @@ async def google_oauth(
         await db.commit()
         await db.refresh(user)
 
-    access_token = create_access_token(user.id)
+    access_token = Create_session_token(user)
     return TokenResponse(
         access_token=access_token,
         token_type="bearer",
@@ -297,3 +332,12 @@ async def link_google(
     await db.commit()
     await db.refresh(current_user)
     return current_user
+
+
+@router.post("/logout-all", status_code=status.HTTP_204_NO_CONTENT)
+async def Logout_all_sessions(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> None:
+    current_user.token_version += 1
+    await db.commit()

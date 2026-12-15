@@ -16,7 +16,9 @@ class Settings(BaseSettings):
 
     secret_key: str = "change-me"
     jwt_algorithm: str = "HS256"
-    access_token_expire_minutes: int = 60 * 24 * 7
+    access_token_expire_minutes: int = 60 * 24
+    auth_rate_limit_attempts: int = 10
+    auth_rate_limit_window_seconds: int = 60
     email_token_expire_hours: int = 24
     reset_token_expire_minutes: int = 60
 
