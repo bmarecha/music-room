@@ -10,7 +10,10 @@
         {
           "locationWhenInUsePermission": "Music Room vérifie que vous êtes sur le lieu de l'événement pour voter."
         }
-      ]
+      ],
+      "@react-native-community/datetimepicker",
+      "expo-secure-store",
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true

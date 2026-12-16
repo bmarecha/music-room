@@ -26,14 +26,6 @@ services:
       db:
         condition: service_healthy
 
-  api-tunnel:
-    image: docker.io/cloudflare/cloudflared:latest
-    profiles:
-      - tunnel
-    command: tunnel --no-autoupdate --url http://backend:8000
-    depends_on:
-      - backend
-
   frontend:
     build: ./frontend
     env_file: .env
@@ -42,6 +34,9 @@ services:
       REACT_NATIVE_PACKAGER_HOSTNAME: ${HOST_IP}
       # Use the same Google Web client ID as the backend unless explicitly overridden.
       EXPO_PUBLIC_GOOGLE_CLIENT_ID: ${EXPO_PUBLIC_GOOGLE_CLIENT_ID:-${OAUTH_WEB_ID:-}}
+      EXPO_PUBLIC_API_URL: ${EXPO_PUBLIC_API_URL:-}
+      EXPO_PUBLIC_USE_METRO_PROXY: ${EXPO_PUBLIC_USE_METRO_PROXY:-}
+      BACKEND_PROXY_TARGET: ${BACKEND_PROXY_TARGET:-}
     volumes:
       - ./frontend:/app
       - /app/node_modules
