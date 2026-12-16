@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { getMyFriends, type Friend } from '@/api/auth';
+import { Get_my_friends, type Friend } from '@/components/profile/profile.service';
 
 import {
   Error_message,
@@ -25,7 +25,7 @@ export function Collaborators({ playlistId, collaborators, onSuccess }: Collabor
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    getMyFriends()
+    Get_my_friends()
       .then(setFriends)
       .catch((err) => {
         console.error('[Collaborators] load friends failed:', err);

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { profileService } from './profile.service';
+import { Update_my_profile } from './profile.service';
 
 interface EditPublicNameProps {
   initialValue: string;
@@ -31,7 +31,7 @@ export function EditPublicName({
     if (!value.trim() || value.trim() === initialValue) return;
     setSaving(true);
     try {
-      await profileService.update({ public_name: value.trim() });
+      await Update_my_profile({ public_name: value.trim() });
       setIsEditing(false);
       onSuccess();
     } catch (err) {

@@ -9,7 +9,13 @@ import {
 } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import {
-  profileService,
+  Get_my_devices,
+  Get_my_friends,
+  Get_my_invites,
+  Get_my_permissions,
+  Get_my_profile,
+  Get_user_friends,
+  Get_user_profile,
   type Device,
   type Friend,
   type FriendInvite,
@@ -48,11 +54,11 @@ export default function ProfileScreen() {
       if (isOwnProfile) {
         const [profileData, friendsData, invitesData, devicesData, permissionsData] =
           await Promise.all([
-            profileService.fetch(),
-            profileService.getMyFriends(),
-            profileService.getInvites(),
-            profileService.getDevices(),
-            profileService.getPermissions(),
+            Get_my_profile(),
+            Get_my_friends(),
+            Get_my_invites(),
+            Get_my_devices(),
+            Get_my_permissions(),
           ]);
         setProfile(profileData);
         setFriends(friendsData);
@@ -62,8 +68,8 @@ export default function ProfileScreen() {
       } else {
         const targetId = Number(userId);
         const [profileData, friendsData] = await Promise.all([
-          profileService.fetchUser(targetId),
-          profileService.getUserFriends(targetId),
+          Get_user_profile(targetId),
+          Get_user_friends(targetId),
         ]);
         setProfile(profileData);
         setFriends(friendsData);

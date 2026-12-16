@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { profileService, type Permissions } from './profile.service';
+import { Error_message, Leave_playlist, type Permissions } from './profile.service';
 
 interface PermissionsSectionProps {
   permissions: Permissions;
@@ -35,10 +35,10 @@ export function PermissionsSection({ permissions, onSuccess }: PermissionsSectio
     setLeavingId(playlistId);
     setError(null);
     try {
-      await profileService.leavePlaylist(playlistId);
+      await Leave_playlist(playlistId);
       onSuccess();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Impossible de quitter la playlist');
+      setError(Error_message(err, 'Impossible de quitter la playlist'));
     } finally {
       setLeavingId(null);
     }

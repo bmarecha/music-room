@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, Alert, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useAuth } from '@/context/AuthContext';
-import { profileService, type Device } from './profile.service';
+import { Error_message, Rename_device, Revoke_device, type Device } from './profile.service';
 
 interface DevicesSectionProps {
   devices: Device[];
@@ -47,11 +47,11 @@ export function DevicesSection({ devices, onSuccess }: DevicesSectionProps) {
     setBusyId(deviceId);
     setError(null);
     try {
-      await profileService.renameDevice(deviceId, newName.trim());
+      await Rename_device(deviceId, newName.trim());
       setEditingId(null);
       onSuccess();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Renommage impossible');
+      setError(Error_message(err, 'Renommage impossible'));
     } finally {
       setBusyId(null);
     }
@@ -69,10 +69,10 @@ export function DevicesSection({ devices, onSuccess }: DevicesSectionProps) {
       setBusyId(device.id);
       setError(null);
       try {
-        await profileService.revokeDevice(device.id);
+        await Revoke_device(device.id);
         onSuccess();
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Déconnexion impossible');
+        setError(Error_message(err, 'Déconnexion impossible'));
       } finally {
         setBusyId(null);
       }

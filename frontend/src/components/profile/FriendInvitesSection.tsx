@@ -9,7 +9,13 @@ import {
   View,
 } from 'react-native';
 import { router } from 'expo-router';
-import { profileService, type FriendInvite } from './profile.service';
+import {
+  Accept_friend_invite,
+  Delete_friend_invite,
+  Error_message,
+  Send_friend_invite,
+  type FriendInvite,
+} from './profile.service';
 
 interface FriendInvitesSectionProps {
   invites: FriendInvite[];
@@ -37,16 +43,13 @@ export function FriendInvitesSection({ invites, onSuccess }: FriendInvitesSectio
     setSending(true);
     setErrorMessage(null);
     try {
-      await profileService.sendInvite(cleanName);
+      await Send_friend_invite(cleanName);
       setPseudonym('');
       setShowInviteForm(false);
       onSuccess();
     } catch (err: unknown) {
       console.error('[FriendInvitesSection] send invite failed:', err);
-      const msg =
-        err instanceof Error
-          ? err.message
-          : "Impossible d'envoyer l'invitation. Vérifiez le pseudonyme.";
+      const msg = Error_message(err, "Impossible d'envoyer l'invitation. Vérifiez le pseudonyme.");
       setErrorMessage(
         msg.includes('404') || msg.toLowerCase().includes('not found')
           ? 'Utilisateur introuvable avec ce pseudonyme.'
@@ -60,7 +63,7 @@ export function FriendInvitesSection({ invites, onSuccess }: FriendInvitesSectio
   const handleAcceptInvite = async (otherUserId: number) => {
     setLoadingActionId(`accept-${otherUserId}`);
     try {
-      await profileService.acceptInvite(otherUserId);
+      await Accept_friend_invite(otherUserId);
       onSuccess();
     } catch (err) {
       console.error('[FriendInvitesSection] accept invite failed:', err);
@@ -72,7 +75,7 @@ export function FriendInvitesSection({ invites, onSuccess }: FriendInvitesSectio
   const handleDeleteInvite = async (otherUserId: number) => {
     setLoadingActionId(`delete-${otherUserId}`);
     try {
-      await profileService.deleteInvite(otherUserId);
+      await Delete_friend_invite(otherUserId);
       onSuccess();
     } catch (err) {
       console.error('[FriendInvitesSection] delete invite failed:', err);

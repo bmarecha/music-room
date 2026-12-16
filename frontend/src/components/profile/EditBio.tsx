@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { VisibilityPicker } from './VisibilityPicker';
-import { profileService, type VisibilityLevel } from './profile.service';
+import { Update_my_profile, type VisibilityLevel } from './profile.service';
 
 interface EditBioProps {
   initialValue: string;
@@ -36,7 +36,7 @@ export function EditBio({
   const handleSave = async () => {
     setSaving(true);
     try {
-      await profileService.update({
+      await Update_my_profile({
         bio: bio.trim() || null,
         bio_visibility: visibility,
       });

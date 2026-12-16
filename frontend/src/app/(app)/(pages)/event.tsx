@@ -17,7 +17,7 @@ import {
   type TrackScore,
 } from '@/components/events/events.service';
 import { eventStyles } from '@/components/events/events.styles';
-import { profileService, type Friend } from '@/components/profile/profile.service';
+import { Get_my_friends, type Friend } from '@/components/profile/profile.service';
 import { useAuth } from '@/context/AuthContext';
 
 // const REFRESH_DELAY_MS = 5000;
@@ -37,7 +37,7 @@ export default function Event_screen() {
         Get_event(eventId),
         Get_ranking(eventId),
         Get_invitations(eventId),
-        profileService.getMyFriends(),
+        Get_my_friends(),
       ]);
       setEvent(eventData);
       setRanking(rankingData);

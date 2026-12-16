@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { VisibilityPicker } from './VisibilityPicker';
-import { profileService, type VisibilityLevel } from './profile.service';
+import { Update_my_profile, type VisibilityLevel } from './profile.service';
 
 interface EditBirthdateProps {
   initialValue: string | null | undefined;
@@ -41,7 +41,7 @@ export function EditBirthdate({
     setSaving(true);
     const formattedDate = date.toISOString().split('T')[0];
     try {
-      await profileService.update({
+      await Update_my_profile({
         birthdate: formattedDate,
         birthdate_visibility: visibility,
       });
