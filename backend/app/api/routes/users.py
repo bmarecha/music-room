@@ -1,8 +1,12 @@
+import uuid
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_user, get_db
+from app.api.deps import get_current_device_id, get_current_user, get_db
+from app.models.device import UserDevice
+from app.schemas.devices import DeviceRead, DeviceRename
 from app.models.user import (
     Friendship,
     FriendshipStatus,
@@ -20,6 +24,15 @@ from app.schemas.user import (
     ProfileUpdate,
     UserRead,
 )
+from app.models.event import Event, EventInvitation
+from app.models.playlist import (
+    Playlist,
+    PlaylistCollaborator,
+    PlaylistCollaboratorRole,
+    PlaylistLicenseRestriction,
+)
+from app.schemas.user import EventPermission, PermissionsRead, PlaylistPermission
+from app.core.realtime import playlist_rooms
 
 router = APIRouter(prefix="/users", tags=["users"])
 
@@ -480,3 +493,151 @@ async def delete_invite(
             detail="Invite not found",
         )
     await db.commit()
+
+
+@router.get("/me/devices", response_model=list[DeviceRead])
+async def List_my_devices(user=Depends(get_current_user),
+                          current=Depends(get_current_device_id), db=Depends(get_db)):
+    devices = await db.scalars(select(UserDevice)
+        .where(UserDevice.user_id == user.id).order_by(UserDevice.last_seen_at.desc()))
+    return [DeviceRead.model_validate(d, from_attributes=True)
+            .model_copy(update={"is_current": str(d.id) == current}) for d in devices]
+
+
+async def Get_my_device_or_404(db: AsyncSession, device_id: uuid.UUID, user_id: int) -> UserDevice:
+    """Returns the device, or 404 if it does not exist or belongs to someone else."""
+    device = await db.get(UserDevice, device_id)
+    if device is None or device.user_id != user_id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Device not found")
+    return device
+
+
+@router.patch("/me/devices/{device_id}", response_model=DeviceRead)
+async def Rename_my_device(
+    device_id: uuid.UUID,
+    data: DeviceRename,
+    user: User = Depends(get_current_user),
+    current: str = Depends(get_current_device_id),
+    db: AsyncSession = Depends(get_db),
+) -> DeviceRead:
+    device = await Get_my_device_or_404(db, device_id, user.id)
+    device.name = data.name.strip()
+    await db.commit()
+    await db.refresh(device)
+    return DeviceRead(
+        id=device.id,
+        name=device.name,
+        platform=device.platform,
+        model=device.model,
+        app_version=device.app_version,
+        created_at=device.created_at,
+        last_seen_at=device.last_seen_at,
+        is_current=str(device.id) == current,
+    )
+
+
+@router.delete("/me/devices/{device_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def Revoke_my_device(
+    device_id: uuid.UUID,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> None:
+    """Logs the device out: its token is refused from now on."""
+    device = await Get_my_device_or_404(db, device_id, user.id)
+    await db.delete(device)
+    await db.commit()
+
+
+@router.get("/me/permissions", response_model=PermissionsRead)
+async def Get_my_permissions(
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> PermissionsRead:
+    """What the user is allowed to do on each playlist and event they are part of."""
+    playlists: list[PlaylistPermission] = []
+
+    owned = await db.scalars(
+        select(Playlist).where(Playlist.creator_id == user.id).order_by(Playlist.id)
+    )
+    for playlist in owned:
+        playlists.append(
+            PlaylistPermission(
+                id=playlist.id,
+                title=playlist.title,
+                visibility=playlist.visibility,
+                edit_rule=playlist.license_restriction,
+                role="owner",
+                can_edit=True,
+            )
+        )
+
+    shared = await db.execute(
+        select(Playlist, PlaylistCollaborator.role)
+        .join(PlaylistCollaborator, PlaylistCollaborator.playlist_id == Playlist.id)
+        .where(PlaylistCollaborator.user_id == user.id, Playlist.creator_id != user.id)
+        .order_by(Playlist.id)
+    )
+    for playlist, role in shared:
+        # Same rule as can_edit() in playlists.py
+        can_edit = role == PlaylistCollaboratorRole.editor or (
+            role != PlaylistCollaboratorRole.viewer
+            and playlist.license_restriction == PlaylistLicenseRestriction.everyone_edit
+        )
+        playlists.append(
+            PlaylistPermission(
+                id=playlist.id,
+                title=playlist.title,
+                visibility=playlist.visibility,
+                edit_rule=playlist.license_restriction,
+                role=role.value,
+                can_edit=can_edit,
+            )
+        )
+
+    events: list[EventPermission] = []
+
+    hosted = await db.scalars(select(Event).where(Event.host_id == user.id).order_by(Event.id))
+    for event in hosted:
+        events.append(
+            EventPermission(
+                id=event.id,
+                title=event.title,
+                visibility=event.visibility,
+                vote_rule=event.license_restriction,
+                role="host",
+            )
+        )
+
+    invited = await db.execute(
+        select(Event, EventInvitation.status)
+        .join(EventInvitation, EventInvitation.event_id == Event.id)
+        .where(EventInvitation.user_id == user.id, Event.host_id != user.id)
+        .order_by(Event.id)
+    )
+    for event, invitation_status in invited:
+        events.append(
+            EventPermission(
+                id=event.id,
+                title=event.title,
+                visibility=event.visibility,
+                vote_rule=event.license_restriction,
+                role="guest",
+                invitation_status=invitation_status,
+            )
+        )
+
+    return PermissionsRead(playlists=playlists, events=events)
+
+@router.delete("/me/permissions/playlists/{playlist_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def Leave_playlist(
+    playlist_id: int,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> None:
+    """The user removes themselves from a playlist's collaborators."""
+    collaborator = await db.get(PlaylistCollaborator, (playlist_id, user.id))
+    if collaborator is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "You are not a collaborator of this playlist")
+    await db.delete(collaborator)
+    await db.commit()
+    await playlist_rooms.notify(playlist_id)

@@ -3,6 +3,10 @@ from datetime import date, datetime
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 from app.models.user import PreferenceType, SubscriptionType, VisibilityLevel
+from typing import Literal
+
+from app.models.event import EventInvitationStatus, EventLicenseRestriction, EventVisibility
+from app.models.playlist import PlaylistLicenseRestriction, PlaylistVisibility
 
 
 class UserBase(BaseModel):
@@ -69,3 +73,26 @@ class FriendInviteRead(BaseModel):
 
 class FriendInviteCreate(BaseModel):
     public_name: str = Field(min_length=1, max_length=100)
+
+
+class PlaylistPermission(BaseModel):
+    id: int
+    title: str
+    visibility: PlaylistVisibility
+    edit_rule: PlaylistLicenseRestriction
+    role: Literal["owner", "editor", "viewer"]
+    can_edit: bool
+
+
+class EventPermission(BaseModel):
+    id: int
+    title: str
+    visibility: EventVisibility
+    vote_rule: EventLicenseRestriction
+    role: Literal["host", "guest"]
+    invitation_status: EventInvitationStatus | None = None
+
+
+class PermissionsRead(BaseModel):
+    playlists: list[PlaylistPermission]
+    events: list[EventPermission]

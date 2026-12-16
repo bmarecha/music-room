@@ -2,22 +2,43 @@ import {
   acceptFriendInvite,
   deleteFriend,
   deleteFriendInvite,
+  getMyDevices,
   getMyFriends,
   getMyInvites,
+  getMyPermissions,
   getMyProfile,
   getUserFriends,
   getUserProfile,
+  leavePlaylist,
+  renameDevice,
+  revokeDevice,
   sendFriendInvite,
   updateMyProfile,
+  type Device,
+  type EventPermission,
   type Friend,
   type FriendInvite,
   type MusicPreference,
+  type Permissions,
+  type PlaylistPermission,
   type Profile,
   type ProfileUpdate,
   type VisibilityLevel,
 } from '@/api/auth';
 
-export type { Friend, FriendInvite, MusicPreference, Profile, ProfileUpdate, VisibilityLevel };
+export type {
+  Device,
+  EventPermission,
+  Friend,
+  FriendInvite,
+  MusicPreference,
+  Permissions,
+  PlaylistPermission,
+  Profile,
+  ProfileUpdate,
+  VisibilityLevel,
+};
+
 
 export const profileService = {
   fetch: () => getMyProfile(),
@@ -30,4 +51,9 @@ export const profileService = {
   sendInvite: (publicName: string) => sendFriendInvite(publicName),
   acceptInvite: (otherUserId: number) => acceptFriendInvite(otherUserId),
   deleteInvite: (otherUserId: number) => deleteFriendInvite(otherUserId),
+  getDevices: () => getMyDevices(),
+  renameDevice: (id: string, name: string) => renameDevice(id, name),
+  revokeDevice: (id: string) => revokeDevice(id),
+  getPermissions: () => getMyPermissions(),
+  leavePlaylist: (playlistId: number) => leavePlaylist(playlistId),
 };

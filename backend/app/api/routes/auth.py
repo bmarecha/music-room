@@ -1,7 +1,10 @@
 import logging
+import uuid
 
+from app.api.deps import get_current_device_id, get_current_user
+from app.models.device import UserDevice
 import jwt
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Request
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -11,6 +14,7 @@ from app.core.email import (
     send_password_reset_email,
     send_verification_email,
 )
+from app.core.devices import Open_device_session
 from app.core.oauth import verify_google_oauth
 from app.core.security import (
     create_access_token,
@@ -42,6 +46,7 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
 async def register(
     payload: RegisterRequest,
+    request: Request,
     db: AsyncSession = Depends(get_db),
 ) -> TokenResponse:
     """Register a new user with email and password."""
@@ -69,7 +74,7 @@ async def register(
     except EmailDeliveryError:
         logger.warning("Initial verification email failed for %s; user can resend.", user.email)
 
-    access_token = create_access_token(user.id)
+    access_token = await Open_device_session(db, user.id, request)
     return TokenResponse(
         access_token=access_token,
         token_type="bearer",
@@ -81,6 +86,7 @@ async def register(
 @router.post("/login", response_model=TokenResponse)
 async def login(
     payload: LoginRequest,
+    request: Request,
     db: AsyncSession = Depends(get_db),
 ) -> TokenResponse:
     """Authenticate with email and password."""
@@ -103,7 +109,7 @@ async def login(
             detail="Invalid email or password",
         )
 
-    access_token = create_access_token(user.id)
+    access_token = await Open_device_session(db, user.id, request)
     return TokenResponse(
         access_token=access_token,
         token_type="bearer",
@@ -229,6 +235,7 @@ async def reset_password(
 @router.post("/oauth/google", response_model=TokenResponse)
 async def google_oauth(
     payload: GoogleOAuthRequest,
+    request: Request,
     db: AsyncSession = Depends(get_db),
 ) -> TokenResponse:
     """Authenticate or register via Google OAuth ID token or authorization code."""
@@ -264,7 +271,7 @@ async def google_oauth(
         await db.commit()
         await db.refresh(user)
 
-    access_token = create_access_token(user.id)
+    access_token = await Open_device_session(db, user.id, request)
     return TokenResponse(
         access_token=access_token,
         token_type="bearer",
@@ -297,3 +304,17 @@ async def link_google(
     await db.commit()
     await db.refresh(current_user)
     return current_user
+
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+async def logout(
+    user: User = Depends(get_current_user),
+    current: str = Depends(get_current_device_id),
+    db: AsyncSession = Depends(get_db),
+) -> None:
+    """Logs out the device making the request."""
+    if not current:
+        return
+    device = await db.get(UserDevice, uuid.UUID(current))
+    if device is not None and device.user_id == user.id:
+        await db.delete(device)
+        await db.commit()

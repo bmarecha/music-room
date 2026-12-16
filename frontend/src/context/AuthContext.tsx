@@ -9,6 +9,7 @@ import {
 
 import {
   getMe,
+  logoutDevice,
   type TokenResponse,
   type User,
 } from '@/api/auth';
@@ -40,6 +41,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(async () => {
+    setOnUnauthorized(null); // a 401 here must not call logout again
+    try {
+      await logoutDevice();
+    } catch {
+      // device already logged out or no network: log out locally anyway
+    }
+    setOnUnauthorized(logout);
     setApiAccessToken(null);
     await deleteToken();
     setToken(null);

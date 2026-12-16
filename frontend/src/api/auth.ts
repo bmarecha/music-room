@@ -1,5 +1,18 @@
 import { apiFetch } from './client';
 
+export type Device = { id: string; name: string; platform: string; model: string;
+  app_version: string; created_at: string; last_seen_at: string; is_current: boolean };
+
+export const getMyDevices = () => apiFetch<Device[]>('/users/me/devices');
+export const renameDevice = (id: string, name: string) =>
+  apiFetch<Device>(`/users/me/devices/${id}`, { method: 'PATCH', body: JSON.stringify({ name }) });
+export const revokeDevice = (id: string) =>
+  apiFetch<void>(`/users/me/devices/${id}`, { method: 'DELETE' });
+export const logoutDevice = () => apiFetch<void>('/auth/logout', { method: 'POST' });
+export const getMyPermissions = () => apiFetch<Permissions>('/users/me/permissions');
+export const leavePlaylist = (id: number) =>
+  apiFetch<void>(`/users/me/permissions/playlists/${id}`, { method: 'DELETE' });
+
 export type User = {
   id: number;
   email: string | null;
@@ -186,3 +199,26 @@ export function deleteFriendInvite(otherUserId: number): Promise<void> {
     method: 'DELETE',
   });
 }
+
+export type PlaylistPermission = {
+  id: number;
+  title: string;
+  visibility: 'public' | 'private';
+  edit_rule: 'everyone_edit' | 'invited_only_edit';
+  role: 'owner' | 'editor' | 'viewer';
+  can_edit: boolean;
+};
+
+export type EventPermission = {
+  id: number;
+  title: string;
+  visibility: 'public' | 'private';
+  vote_rule: 'everyone' | 'invited_only' | 'location_time_restricted';
+  role: 'host' | 'guest';
+  invitation_status: 'pending' | 'accepted' | 'declined' | null;
+};
+
+export type Permissions = {
+  playlists: PlaylistPermission[];
+  events: EventPermission[];
+};
