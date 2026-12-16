@@ -1,20 +1,29 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Pressable,
   SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
-import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import {
-  profileService,
+  Get_my_devices,
+  Get_my_friends,
+  Get_my_invites,
+  Get_my_permissions,
+  Get_my_profile,
+  Get_user_friends,
+  Get_user_profile,
+  type Device,
   type Friend,
   type FriendInvite,
+  type Permissions,
   type Profile,
 } from '@/components/profile/profile.service';
+import { DevicesSection } from '@/components/profile/DevicesSection';
+import { PermissionsSection } from '@/components/profile/PermissionsSection';
 import { useAuth } from '@/context/AuthContext';
 import { EditPublicName } from '@/components/profile/EditPublicName';
 import { EditBio } from '@/components/profile/EditBio';
@@ -35,25 +44,32 @@ export default function ProfileScreen() {
   const [invites, setInvites] = useState<FriendInvite[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [devices, setDevices] = useState<Device[]>([]);
+  const [permissions, setPermissions] = useState<Permissions | null>(null);
 
   const loadProfileData = useCallback(async () => {
     setLoading(true);
     setLoadError(null);
     try {
       if (isOwnProfile) {
-        const [profileData, friendsData, invitesData] = await Promise.all([
-          profileService.fetch(),
-          profileService.getMyFriends(),
-          profileService.getInvites(),
-        ]);
+        const [profileData, friendsData, invitesData, devicesData, permissionsData] =
+          await Promise.all([
+            Get_my_profile(),
+            Get_my_friends(),
+            Get_my_invites(),
+            Get_my_devices(),
+            Get_my_permissions(),
+          ]);
         setProfile(profileData);
         setFriends(friendsData);
         setInvites(invitesData);
+        setDevices(devicesData);
+        setPermissions(permissionsData);
       } else {
         const targetId = Number(userId);
         const [profileData, friendsData] = await Promise.all([
-          profileService.fetchUser(targetId),
-          profileService.getUserFriends(targetId),
+          Get_user_profile(targetId),
+          Get_user_friends(targetId),
         ]);
         setProfile(profileData);
         setFriends(friendsData);
@@ -138,10 +154,10 @@ export default function ProfileScreen() {
           onSuccess={handleMutationSuccess}
         />
         {isOwnProfile && (
-          <FriendInvitesSection
-            invites={invites}
-            onSuccess={handleMutationSuccess}
-          />
+          <DevicesSection devices={devices} onSuccess={handleMutationSuccess} />
+        )}
+        {isOwnProfile && permissions && (
+          <PermissionsSection permissions={permissions} onSuccess={handleMutationSuccess} />
         )}
       </ScrollView>
     </SafeAreaView>

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { VisibilityPicker } from './VisibilityPicker';
-import { profileService, type Friend, type VisibilityLevel } from './profile.service';
+import { Delete_friend, Update_my_profile, type Friend, type VisibilityLevel } from './profile.service';
 
 interface FriendsSectionProps {
   friends: Friend[];
@@ -35,7 +35,7 @@ export function FriendsSection({
   const handleSaveVisibility = async () => {
     setSavingVisibility(true);
     try {
-      await profileService.update({ friends_visibility: visibility });
+      await Update_my_profile({ friends_visibility: visibility });
       setIsEditing(false);
       onSuccess();
     } catch (err) {
@@ -48,7 +48,7 @@ export function FriendsSection({
   const handleDeleteFriend = async (friendId: number) => {
     setDeletingId(friendId);
     try {
-      await profileService.deleteFriend(friendId);
+      await Delete_friend(friendId);
       onSuccess();
     } catch (err) {
       console.error('[FriendsSection] delete friend failed:', err);

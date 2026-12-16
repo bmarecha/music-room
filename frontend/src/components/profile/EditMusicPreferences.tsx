@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { VisibilityPicker } from './VisibilityPicker';
-import { profileService, type MusicPreference, type VisibilityLevel } from './profile.service';
+import { Update_my_profile, type MusicPreference, type VisibilityLevel } from './profile.service';
 
 interface EditMusicPreferencesProps {
   initialPreferences: MusicPreference[];
@@ -74,7 +74,7 @@ export function EditMusicPreferences({
   const handleSave = async () => {
     setSaving(true);
     try {
-      await profileService.update({
+      await Update_my_profile({
         music_preferences_visibility: visibility,
         music_preferences: parsePreferences(),
       });

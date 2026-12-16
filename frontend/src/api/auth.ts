@@ -16,50 +16,6 @@ export type User = {
   created_at: string;
 };
 
-export type VisibilityLevel = 'public' | 'friends' | 'private';
-export type PreferenceType = 'genre' | 'artist';
-
-export type MusicPreference = {
-  preference_type: PreferenceType;
-  preference_value: string;
-};
-
-export type Profile = {
-  id: number;
-  public_name: string;
-  bio: string | null;
-  birthdate: string | null;
-  bio_visibility: VisibilityLevel;
-  birthdate_visibility: VisibilityLevel;
-  music_preferences_visibility: VisibilityLevel;
-  friends_visibility: VisibilityLevel;
-  music_preferences: MusicPreference[];
-};
-
-export type ProfileUpdate = {
-  public_name?: string | null;
-  bio?: string | null;
-  birthdate?: string | null;
-  bio_visibility?: VisibilityLevel;
-  birthdate_visibility?: VisibilityLevel;
-  music_preferences_visibility?: VisibilityLevel;
-  friends_visibility?: VisibilityLevel;
-  music_preferences?: MusicPreference[];
-};
-
-export type Friend = {
-  id: number;
-  public_name: string;
-  bio: string | null;
-};
-
-export type FriendInvite = {
-  other_user_id: number;
-  other_user_name: string;
-  direction: 'sent' | 'received';
-  status: string;
-};
-
 export type TokenResponse = {
   access_token: string;
   token_type: string;
@@ -135,54 +91,6 @@ export function getMe(): Promise<User> {
   return apiFetch<User>('/users/me');
 }
 
-export function getMyProfile(): Promise<Profile> {
-  return apiFetch<Profile>('/users/me/profile');
-}
-
-export function updateMyProfile(payload: ProfileUpdate): Promise<Profile> {
-  return apiFetch<Profile>('/users/me/profile', {
-    method: 'PATCH',
-    body: JSON.stringify(payload),
-  });
-}
-
-export function getUserProfile(userId: number): Promise<Profile> {
-  return apiFetch<Profile>(`/users/${userId}/profile`);
-}
-
-export function getMyFriends(): Promise<Friend[]> {
-  return apiFetch<Friend[]>('/users/me/friends');
-}
-
-export function getUserFriends(userId: number): Promise<Friend[]> {
-  return apiFetch<Friend[]>(`/users/${userId}/friends`);
-}
-
-export function deleteFriend(friendId: number): Promise<void> {
-  return apiFetch<void>(`/users/me/friends/${friendId}`, {
-    method: 'DELETE',
-  });
-}
-
-export function getMyInvites(): Promise<FriendInvite[]> {
-  return apiFetch<FriendInvite[]>('/users/me/invites');
-}
-
-export function sendFriendInvite(publicName: string): Promise<FriendInvite> {
-  return apiFetch<FriendInvite>('/users/me/invites', {
-    method: 'POST',
-    body: JSON.stringify({ public_name: publicName }),
-  });
-}
-
-export function acceptFriendInvite(otherUserId: number): Promise<Friend> {
-  return apiFetch<Friend>(`/users/me/invites/${otherUserId}/accept`, {
-    method: 'POST',
-  });
-}
-
-export function deleteFriendInvite(otherUserId: number): Promise<void> {
-  return apiFetch<void>(`/users/me/invites/${otherUserId}`, {
-    method: 'DELETE',
-  });
+export function logoutDevice(): Promise<void> {
+  return apiFetch<void>('/auth/logout', { method: 'POST' });
 }

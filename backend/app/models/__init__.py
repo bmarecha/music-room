@@ -3,6 +3,7 @@ from app.models.event import Event, EventInvitation, EventVote
 from app.models.playlist import Playlist, PlaylistCollaborator, PlaylistTrack
 from app.models.track import Track
 from app.models.user import Friendship, User, UserMusicPreference
+from app.models.device import UserDevice
 
 __all__ = [
     "Event",
@@ -15,4 +16,5 @@ __all__ = [
     "Track",
     "User",
     "UserMusicPreference",
+    "UserDevice"
 ]
