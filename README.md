@@ -65,3 +65,37 @@ Each simulated user registers, then reads their profile, votes on an event, read
 reads a shared playlist and moves its tracks, with 1 to 3 s between actions. The auth rate limit is
 lifted during the run. The machine (CPU, RAM) and one line per step (requests per second, median,
 p95, p99, failures) are written to `loadtest/results/summary.md`; full Locust reports sit next to it.
+
+## Android development build
+
+The Android development APK is built by EAS, separately from `make up`. The
+SDK-compatible Expo development client is already included. Add your Expo access
+token as `EXPO_TOKEN` to the root `.env` file, then configure the EAS project once:
+
+```sh
+docker compose run --rm --no-deps frontend npx --yes eas-cli@latest build:configure
+```
+
+Keep the token out of source control. Start or rebuild the APK with:
+
+```sh
+make android-dev-build
+```
+
+The build target uses EAS's no-VCS mode because the frontend container only mounts
+the frontend directory, not the repository's `.git` directory.
+
+For testing on an Android emulator or a phone on the same Wi-Fi network, run `make up`
+and configure `EXPO_PUBLIC_API_URL` / `HOST_IP` in `.env` (or set the server address
+directly in the app).
+
+For testing on a physical phone outside your local network (without `adb` or shared Wi-Fi),
+replace the example `SECRET_KEY` in `.env` with a unique random value (e.g.
+`openssl rand -hex 32`) and run:
+
+```sh
+make android-up
+```
+
+This starts `db` and `backend`, runs Expo with `--tunnel`, and routes `/api/*` requests
+through Metro's dev proxy so both the bundle and API work over the single tunnel URL.

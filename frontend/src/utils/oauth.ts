@@ -6,16 +6,11 @@ const NATIVE_REDIRECT_URI = 'musicroom://auth/callback';
 
 export async function promptNativeGoogleSignIn(): Promise<string | null> {
   if (!GOOGLE_CLIENT_ID) {
-    const mockSuffix = Date.now().toString().slice(-4);
-    const mockEmail = `user_${mockSuffix}@gmail.com`;
-    const mockId = `google_${Date.now()}`;
-    const mockName = `Google User ${mockSuffix}`;
-
     Alert.alert(
-      'Mode Développeur Google',
-      `Connexion simulée avec ${mockEmail} (pas de EXPO_PUBLIC_GOOGLE_CLIENT_ID configuré).`,
+      'Google indisponible',
+      'Configurez EXPO_PUBLIC_GOOGLE_CLIENT_ID pour activer Google.',
     );
-    return `mock:${mockId}:${mockEmail}:${mockName}`;
+    return null;
   }
 
   try {

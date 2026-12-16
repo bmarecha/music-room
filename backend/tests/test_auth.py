@@ -165,6 +165,19 @@ async def test_google_oauth_flow(client: AsyncClient):
 
 
 @pytest.mark.asyncio
+async def test_mock_google_oauth_rejected_when_disabled(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setattr(settings, "allow_mock_oauth", False)
+    response = await client.post(
+        "/api/v1/auth/oauth/google",
+        json={"id_token": "mock:google-id:test@example.com:Test User"},
+    )
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Mock Google tokens are disabled"
+
+
+@pytest.mark.asyncio
 async def test_link_google_account(client: AsyncClient):
     # 1. Register with email/password
     reg = await client.post(
