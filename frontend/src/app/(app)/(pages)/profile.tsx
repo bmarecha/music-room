@@ -24,6 +24,7 @@ import {
 } from '@/components/profile/profile.service';
 import { DevicesSection } from '@/components/profile/DevicesSection';
 import { PermissionsSection } from '@/components/profile/PermissionsSection';
+import { GoogleLinkSection } from '@/components/profile/GoogleLinkSection';
 import { useAuth } from '@/context/AuthContext';
 import { EditPublicName } from '@/components/profile/EditPublicName';
 import { EditBio } from '@/components/profile/EditBio';
@@ -159,6 +160,7 @@ export default function ProfileScreen() {
         {isOwnProfile && permissions && (
           <PermissionsSection permissions={permissions} onSuccess={handleMutationSuccess} />
         )}
+        {isOwnProfile && <GoogleLinkSection onSuccess={handleMutationSuccess} />}
       </ScrollView>
     </SafeAreaView>
   );

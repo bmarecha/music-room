@@ -39,6 +39,7 @@ declare global {
 type GoogleSignInButtonProps = {
   onCredential: (idToken: string) => Promise<void>;
   onError: (message: string) => void;
+  nativeLabel?: string;
 };
 
 const GOOGLE_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID ?? '';
@@ -79,6 +80,7 @@ function loadGoogleIdentityServices(): Promise<GoogleIdentityServices> {
 export function GoogleSignInButton({
   onCredential,
   onError,
+  nativeLabel = 'Continuer avec Google',
 }: GoogleSignInButtonProps) {
   const [error, setError] = useState<string | null>(null);
   const buttonContainer = useRef<HTMLDivElement>(null);
@@ -172,7 +174,7 @@ export function GoogleSignInButton({
 
   return (
     <Pressable style={styles.nativeButton} onPress={handlePress}>
-      <Text style={styles.nativeText}>Continuer avec Google</Text>
+      <Text style={styles.nativeText}>{nativeLabel}</Text>
     </Pressable>
   );
 }
