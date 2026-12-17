@@ -2,7 +2,10 @@
   "expo": {
     "name": "Music Room",
     "slug": "music-room",
-    "scheme": "musicroom",
+    "scheme": [
+      "musicroom",
+      "com.googleusercontent.apps.849322838721-1ib6t3b23ht5nabap7h3o7rtejp33pe4"
+    ],
     "plugins": [
       "expo-router",
       [

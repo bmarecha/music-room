@@ -31,8 +31,9 @@ services:
     environment:
       # Address advertised by Metro, so a phone on the same network can load the bundle.
       REACT_NATIVE_PACKAGER_HOSTNAME: ${HOST_IP}
-      # Use the same Google Web client ID as the backend unless explicitly overridden.
+      # Use the Google Web client ID for web and the Android client ID for native Android.
       EXPO_PUBLIC_GOOGLE_CLIENT_ID: ${EXPO_PUBLIC_GOOGLE_CLIENT_ID:-${OAUTH_WEB_ID:-}}
+      EXPO_PUBLIC_ANDROID_GOOGLE_CLIENT_ID: ${EXPO_PUBLIC_ANDROID_GOOGLE_CLIENT_ID:-${GOOGLE_CLIENT_ID:-}}
       EXPO_PUBLIC_API_URL: ${EXPO_PUBLIC_API_URL:-}
       EXPO_PUBLIC_USE_METRO_PROXY: ${EXPO_PUBLIC_USE_METRO_PROXY:-}
       BACKEND_PROXY_TARGET: ${BACKEND_PROXY_TARGET:-}

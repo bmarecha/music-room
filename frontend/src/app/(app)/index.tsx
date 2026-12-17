@@ -28,7 +28,6 @@ export default function HomeScreen() {
     { title: 'Mon Profil', route: '/profile', icon: '👤' },
     { title: 'Événements', route: '/events', icon: '📅' },
     { title: 'Playlists', route: '/playlists', icon: '🎵' },
-    { title: 'Amis', route: '/friends', icon: '👥' },
   ];
 
   return (
@@ -40,11 +39,11 @@ export default function HomeScreen() {
           {user?.email && <Text style={styles.email}>{user.email}</Text>}
         </View>
 
-        <View style={styles.grid}>
+        <View style={styles.menuList}>
           {shortcuts.map((item) => (
             <Pressable
               key={item.route}
-              style={styles.menuCard}
+              style={styles.menuBar}
               onPress={() => router.push(item.route as Href)}
             >
               <Text style={styles.menuIcon}>{item.icon}</Text>
@@ -84,19 +83,18 @@ const styles = StyleSheet.create({
   greeting: { fontSize: 16, color: '#666' },
   name: { fontSize: 26, fontWeight: 'bold', color: '#111', marginTop: 4 },
   email: { fontSize: 14, color: '#888', marginTop: 2 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  menuCard: {
+  menuList: { gap: 12 },
+  menuBar: {
+    flexDirection: 'row',
     backgroundColor: '#fff',
-    width: '48%',
-    aspectRatio: 1.1,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: '#eee',
-    justifyContent: 'center',
     alignItems: 'center',
-    gap: 8,
+    gap: 12,
+    padding: 16,
   },
-  menuIcon: { fontSize: 28 },
+  menuIcon: { fontSize: 24 },
   menuText: { fontSize: 15, fontWeight: '600', color: '#111' },
   footerActions: { marginTop: 10, gap: 10 },
   secondaryBtn: {

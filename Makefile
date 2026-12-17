@@ -48,6 +48,7 @@ android-up: env
 
 android-dev-build: env
 	@grep -q '^EXPO_TOKEN=.' .env || { echo "Set EXPO_TOKEN in .env before building." >&2; exit 1; }
+	$(COMPOSE) run --rm --no-deps frontend npm install --package-lock-only
 	$(COMPOSE) run --rm --no-deps -e EAS_NO_VCS=1 frontend npx --yes eas-cli@latest build --platform android --profile development
 
 down:
